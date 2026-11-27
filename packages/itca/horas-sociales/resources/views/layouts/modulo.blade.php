@@ -6,9 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Horas sociales') · ITCA-FEPADE</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    {{-- Solo para esta plantilla: con la del profesor, el cuerpo de la página lo controla su aplicación. --}}
+    <style>html,body{margin:0;background:#ffffff}</style>
 </head>
 <body>
     @yield(config('horas-sociales.seccion', 'content'))

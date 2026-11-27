@@ -17,6 +17,7 @@
         ];
     $usuario = auth()->user();
 @endphp
+<div class="sse">
 <div class="marco">
     <aside class="lateral">
         <div class="marca"><b>Horas sociales</b><span>Servicio Social Estudiantil · ITCA-FEPADE</span></div>
@@ -48,3 +49,4 @@
         </div>
     </main>
 </div>
+</div>{{-- .sse --}}

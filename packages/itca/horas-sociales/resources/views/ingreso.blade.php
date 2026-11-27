@@ -5,6 +5,7 @@
 
 @section(config('horas-sociales.seccion', 'content'))
     @include('horas-sociales::partials.estilos')
+    <div class="sse">
     <main class="ingreso">
         <form class="hoja" method="POST" action="{{ route('sse.ingreso.enviar') }}">
             @csrf
@@ -29,4 +30,5 @@
             </div>
         </form>
     </main>
+    </div>
 @endsection
