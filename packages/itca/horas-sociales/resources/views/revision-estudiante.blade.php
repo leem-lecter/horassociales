@@ -24,7 +24,7 @@
     @endphp
 
     <div>
-        <p style="margin-bottom:8px"><a href="{{ route('sse.revision') }}">← Volver a Revisión de horas</a></p>
+        <p class="sep-abajo"><a href="{{ route('sse.revision') }}">← Volver a Revisión de horas</a></p>
         <div class="cabecera"><h1>{{ $estudiante->nombre }}</h1><span class="codigo">Carnet {{ $estudiante->carnet }}</span></div>
         <p class="bajada">
             {{ $estudiante->carrera ?: 'Carrera sin indicar' }}@if ($estudiante->escuela) · {{ $estudiante->escuela }}@endif.
@@ -51,15 +51,15 @@
             <div class="cifra"><b>{{ $resumen->aprobadas }}</b><span>horas aprobadas</span></div>
             <div class="cifra"><b>{{ $resumen->pendientes }}</b><span>horas en revisión</span></div>
             <div class="cifra"><b>{{ $resumen->meta ? $resumen->faltan : '—' }}</b><span>horas que faltan</span></div>
-            <div class="cifra"><b>{{ $resumen->ambientalAprobadas }}<span style="font:inherit;color:var(--gris)"> / {{ $resumen->metaAmbiental ?? '—' }}</span></b><span>horas de medio ambiente</span></div>
+            <div class="cifra"><b>{{ $resumen->ambientalAprobadas }}<span class="de"> / {{ $resumen->metaAmbiental ?? '—' }}</span></b><span>horas de medio ambiente</span></div>
         </div>
         @if ($resumen->meta)
-            <div class="barra" style="margin:18px 0 8px" role="img" aria-label="{{ $resumen->aprobadas }} de {{ $resumen->meta }} horas aprobadas">
+            <div class="barra" role="img" aria-label="{{ $resumen->aprobadas }} de {{ $resumen->meta }} horas aprobadas">
                 <i class="a" style="width: {{ $resumen->porcentaje($resumen->aprobadas) }}%"></i>
                 <i class="p" style="width: {{ $resumen->porcentaje($resumen->pendientes) }}%"></i>
             </div>
         @endif
-        <p class="gris" style="font-size:13px;margin-top:6px">Las cifras suman todos sus proyectos.</p>
+        <p class="gris texto-chico sep-arriba-chico">Las cifras suman todos sus proyectos.</p>
     </section>
 
     @if ($otrosProyectos)
@@ -103,7 +103,7 @@
             </dl>
 
             <h3>Actividades principales</h3>
-            <p style="white-space:pre-line">{{ $v($proyecto->actividades_principales) }}</p>
+            <p class="con-saltos">{{ $v($proyecto->actividades_principales) }}</p>
 
             <h3>Objetivos</h3>
             <div class="desliza">
@@ -122,7 +122,7 @@
             <h3>Horario</h3>
             @if ($horario)
                 <div class="desliza">
-                    <table style="max-width:520px">
+                    <table class="angosta">
                         <thead><tr><th>Día</th><th>Mañana (AM)</th><th>Tarde (PM)</th></tr></thead>
                         <tbody>
                         @foreach ($horario as $dia => $turnos)
@@ -136,16 +136,16 @@
             @endif
 
             @if ($proyecto->comentario_coordinador)
-                <p style="margin-top:14px"><b>Comentario del coordinador:</b> {{ $proyecto->comentario_coordinador }}</p>
+                <p class="sep-arriba"><b>Comentario del coordinador:</b> {{ $proyecto->comentario_coordinador }}</p>
             @endif
             @if ($proyecto->estado === 'enviado')
-                <div class="fila" style="margin-top:16px">
+                <div class="fila sep-arriba-grande">
                     @include('horas-sociales::partials.resolver', ['accion' => route('sse.revision.proyecto', $proyecto)])
                 </div>
             @elseif (in_array($proyecto->estado, ['aprobado', 'rechazado'], true) && $proyecto->resuelto_at)
-                <p class="gris" style="margin-top:10px">Revisado el {{ $momento($proyecto->resuelto_at) }}.</p>
+                <p class="gris sep-arriba">Revisado el {{ $momento($proyecto->resuelto_at) }}.</p>
             @elseif ($proyecto->estado === 'borrador')
-                <p class="gris" style="margin-top:10px">El estudiante todavía no lo envía.</p>
+                <p class="gris sep-arriba">El estudiante todavía no lo envía.</p>
             @endif
         @endif
     </section>
@@ -161,14 +161,14 @@
             </nav>
         </header>
         @if ($cerrado)
-            <p class="nota aviso" style="margin-bottom:12px">Ya envió su hoja de finalización: las horas ya revisadas no se pueden cambiar. Las que siguen en revisión sí.</p>
+            <p class="nota aviso sep-abajo">Ya envió su hoja de finalización: las horas ya revisadas no se pueden cambiar. Las que siguen en revisión sí.</p>
         @endif
         @if ($pendientesTabla->isNotEmpty())
-            <form id="form-lote" method="POST" action="{{ route('sse.revision.registros') }}" class="fila" style="margin-bottom:10px"
+            <form id="form-lote" method="POST" action="{{ route('sse.revision.registros') }}" class="fila sep-abajo"
                   data-lote data-lote-confirmar="¿Aprobar los N registros marcados?">
                 @csrf
                 <button class="boton chico" data-aprobar-lote disabled>Aprobar marcadas</button>
-                <span class="gris" style="font-size:13px">Marca las que quieras aprobar juntas.</span>
+                <span class="gris texto-chico">Marca las que quieras aprobar juntas.</span>
             </form>
         @endif
         <div class="desliza">
@@ -193,16 +193,16 @@
                                 <input type="checkbox" name="ids[]" value="{{ $r->id }}" form="form-lote" data-lote-item aria-label="Marcar el registro del {{ $fecha($r->fecha) }}">
                             @endif
                         </td>
-                        <td class="num gris" style="white-space:nowrap">{{ $hojaFila[$r->id] ?? '—' }}</td>
-                        <td style="white-space:nowrap">{{ $fecha($r->fecha) }}</td>
+                        <td class="num gris sin-corte">{{ $hojaFila[$r->id] ?? '—' }}</td>
+                        <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                         <td>{{ $r->actividad }}
                             @if ($r->comentario_coordinador)
-                                <br><small style="color:{{ $r->estado === 'rechazado' ? 'var(--mal)' : 'var(--gris)' }}">Coordinador: {{ $r->comentario_coordinador }}</small>
+                                <br><small class="comentario{{ $r->estado === 'rechazado' ? ' mal' : '' }}">Coordinador: {{ $r->comentario_coordinador }}</small>
                             @endif
                         </td>
                         <td class="num">{{ $r->horas }}</td>
                         @if ($esAmbiental)
-                            <td style="white-space:nowrap">
+                            <td class="sin-corte">
                                 @forelse ($r->evidencias as $i => $ev)
                                     <a href="{{ route('sse.registro.foto', [$r, $ev]) }}" target="_blank" rel="noopener" title="{{ $ev->nombre_original }}">Foto {{ $i + 1 }}</a>@if (! $loop->last)<br>@endif
                                 @empty
@@ -263,25 +263,25 @@
             </dl>
             @if (filled($finalizacion->observaciones))
                 <h3>Observaciones</h3>
-                <p style="white-space:pre-line">{{ $finalizacion->observaciones }}</p>
+                <p class="con-saltos">{{ $finalizacion->observaciones }}</p>
             @endif
             @if ($finalizacion->comentario_coordinador)
-                <p style="margin-top:14px"><b>Comentario del coordinador:</b> {{ $finalizacion->comentario_coordinador }}</p>
+                <p class="sep-arriba"><b>Comentario del coordinador:</b> {{ $finalizacion->comentario_coordinador }}</p>
             @endif
 
             @if ($finalizacion->estado === 'enviado')
                 @if ($pendientesProyecto)
-                    <p class="nota aviso" style="margin-top:14px"><b>{{ $pendientesProyecto }} h de este proyecto siguen en revisión.</b> Revísalas arriba antes de aprobar la hoja.</p>
+                    <p class="nota aviso sep-arriba"><b>{{ $pendientesProyecto }} h de este proyecto siguen en revisión.</b> Revísalas arriba antes de aprobar la hoja.</p>
                 @elseif ($ultimo !== $finalizacion->fecha_finalizacion?->format('Y-m-d'))
-                    <p class="nota mal" style="margin-top:14px">La fecha de finalización ya no coincide con el último día con horas ({{ $fecha($ultimo) }}). Devuelve la hoja para que el estudiante la corrija.</p>
+                    <p class="nota mal sep-arriba">La fecha de finalización ya no coincide con el último día con horas ({{ $fecha($ultimo) }}). Devuelve la hoja para que el estudiante la corrija.</p>
                 @elseif ($resumen->meta && $resumen->faltan)
-                    <p class="nota" style="margin-top:14px">Le faltan {{ $resumen->faltan }} h para la meta de su carrera.</p>
+                    <p class="nota sep-arriba">Le faltan {{ $resumen->faltan }} h para la meta de su carrera.</p>
                 @endif
-                <div class="fila" style="margin-top:16px">
+                <div class="fila sep-arriba-grande">
                     @include('horas-sociales::partials.resolver', ['accion' => route('sse.revision.finalizacion', $finalizacion), 'rechazar' => 'Devolver'])
                 </div>
             @elseif ($finalizacion->resuelto_at)
-                <p class="gris" style="margin-top:10px">Revisada el {{ $momento($finalizacion->resuelto_at) }}.</p>
+                <p class="gris sep-arriba">Revisada el {{ $momento($finalizacion->resuelto_at) }}.</p>
             @endif
         @endif
     </section>

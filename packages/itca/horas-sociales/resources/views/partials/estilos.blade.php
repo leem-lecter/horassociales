@@ -12,11 +12,6 @@
   --radio:2px;
   --texto:"Helvetica Neue",Helvetica,Arial,sans-serif;
   --mono:Consolas,"Courier New",monospace;
-  /* Nombres anteriores: los usan todavía los estilos en línea de las vistas.
-     Se quitan cuando esos estilos pasen a clases (pasos 3 y 4 del ajuste visual). */
-  --papel:var(--gris-claro); --hoja:var(--fondo); --azul:var(--rojo); --azul-suave:var(--gris-claro);
-  --sobre-azul:var(--sobre-rojo); --display:var(--texto);
-  --ok-suave:var(--fondo); --aviso-suave:var(--fondo); --mal-suave:var(--fondo);
 
   color-scheme:light;
   background:var(--fondo);color:var(--tinta);font:400 14px/1.5 var(--texto);
@@ -36,7 +31,11 @@
 .sse .sep-arriba-chico{margin-top:8px} .sse .sep-arriba{margin-top:12px} .sse .sep-arriba-grande{margin-top:16px}
 .sse .sep-abajo{margin-bottom:12px}
 .sse .sin-corte{white-space:nowrap} .sse .texto-chico{font-size:13px}
-.sse .pila.junta{gap:6px} .sse .pila.media{gap:12px}
+.sse .pila.junta,.sse .fila.junta{gap:6px} .sse .pila.media{gap:12px}
+.sse .crece{flex:1 1 280px;min-width:0}
+.sse .con-saltos{white-space:pre-line}
+.sse .texto-aviso{color:var(--aviso)}
+.sse table.angosta{max-width:520px}
 
 /* Marco: menú lateral + contenido */
 .sse .marco{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
@@ -171,7 +170,9 @@
 .sse .datos dt{font-size:12px;font-weight:700;color:var(--gris)}
 .sse .datos dd{margin:0;overflow-wrap:anywhere}
 .sse .buscar{max-width:420px}
-.sse .buscar input{min-height:34px}
+.sse .buscar input{min-height:34px;flex:1 1 200px;width:auto}
+.sse th.col-avance{min-width:120px}
+.sse .barra.mini{height:10px;margin:5px 0 0}
 .sse .paginas{justify-content:space-between;margin-top:12px;font-size:14px}
 
 /* Aviso flotante (puede quedar fuera de .sse, por eso lleva colores fijos) */

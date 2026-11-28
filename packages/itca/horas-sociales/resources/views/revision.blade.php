@@ -37,7 +37,7 @@
         </header>
         @forelse ($proyectos as $p)
             <div class="fila revision-item">
-                <div style="flex:1 1 280px">
+                <div class="crece">
                     <b><a href="{{ $ficha($p->estudiante) }}">{{ $p->estudiante->nombre }}</a></b>
                     <span class="gris">· carnet {{ $p->estudiante->carnet }}</span><br>
                     {{ $p->institucion ?: 'Institución sin nombre' }}
@@ -60,11 +60,11 @@
             <span class="codigo">FBSSE-002</span>
         </header>
         @if ($registros->isNotEmpty())
-            <form id="form-lote" method="POST" action="{{ route('sse.revision.registros') }}" class="fila" style="margin-bottom:10px"
+            <form id="form-lote" method="POST" action="{{ route('sse.revision.registros') }}" class="fila sep-abajo"
                   data-lote data-lote-confirmar="¿Aprobar los N registros marcados?">
                 @csrf
                 <button class="boton chico" data-aprobar-lote disabled>Aprobar marcadas</button>
-                <span class="gris" style="font-size:13px">Marca las que quieras aprobar juntas. Para no aprobar, hazlo una por una con su comentario.</span>
+                <span class="gris texto-chico">Marca las que quieras aprobar juntas. Para no aprobar, hazlo una por una con su comentario.</span>
             </form>
         @endif
         <div class="desliza">
@@ -87,11 +87,11 @@
                         <td><input type="checkbox" name="ids[]" value="{{ $r->id }}" form="form-lote" data-lote-item
                                    aria-label="Marcar el registro de {{ $r->estudiante->nombre }} del {{ $fecha($r->fecha) }}"></td>
                         <td><a href="{{ $ficha($r->estudiante) }}">{{ $r->estudiante->nombre }}</a><br><span class="gris num">{{ $r->estudiante->carnet }}</span></td>
-                        <td style="white-space:nowrap">{{ $fecha($r->fecha) }}</td>
+                        <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                         <td>{{ $r->actividad }}</td>
                         <td>{{ $r->tipo === 'ambiental' ? 'Medio ambiente' : 'General' }}</td>
                         <td class="num">{{ $r->horas }}</td>
-                        <td style="white-space:nowrap">
+                        <td class="sin-corte">
                             @forelse ($r->evidencias as $i => $ev)
                                 <a href="{{ route('sse.registro.foto', [$r, $ev]) }}" target="_blank" rel="noopener" title="{{ $ev->nombre_original }}">Foto {{ $i + 1 }}</a>@if (! $loop->last)<br>@endif
                             @empty
@@ -122,7 +122,7 @@
                 $pend = $pendientesPorProyecto[$f->proyecto_id] ?? 0;
             @endphp
             <div class="fila revision-item">
-                <div style="flex:1 1 280px">
+                <div class="crece">
                     <b><a href="{{ $ficha($e) }}#finalizacion">{{ $e->nombre }}</a></b>
                     <span class="gris">· carnet {{ $e->carnet }}</span><br>
                     {{ $f->proyecto->institucion ?: 'Institución sin nombre' }}
@@ -130,7 +130,7 @@
                     <span class="gris">Horas aprobadas: {{ $x->aprobadas }} de {{ $x->meta ?? '—' }}.</span>
                     @if ($x->meta && $x->faltan)<span class="gris"> Le faltan {{ $x->faltan }} para la meta.</span>@endif
                     @if ($pend)
-                        <br><span style="color:var(--aviso)"><b>{{ $pend }} h de este proyecto siguen en revisión.</b> Revísalas antes de aprobar la hoja.</span>
+                        <br><span class="texto-aviso"><b>{{ $pend }} h de este proyecto siguen en revisión.</b> Revísalas antes de aprobar la hoja.</span>
                     @endif
                 </div>
                 @include('horas-sociales::partials.resolver', ['accion' => route('sse.revision.finalizacion', $f), 'rechazar' => 'Devolver'])
@@ -146,8 +146,8 @@
             <h2>Estudiantes</h2>
             <span class="gris">{{ $estudiantes->total() }}</span>
         </header>
-        <form method="GET" action="{{ route('sse.revision') }}#estudiantes" class="fila buscar" role="search" style="margin-bottom:12px">
-            <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Nombre o carnet" aria-label="Buscar estudiante por nombre o carnet" style="flex:1 1 200px;width:auto">
+        <form method="GET" action="{{ route('sse.revision') }}#estudiantes" class="fila buscar sep-abajo" role="search">
+            <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Nombre o carnet" aria-label="Buscar estudiante por nombre o carnet">
             <button class="boton plano chico">Buscar</button>
             @if ($buscar !== '')<a href="{{ route('sse.revision') }}#estudiantes">Ver todos</a>@endif
         </form>
@@ -163,7 +163,7 @@
                         <th class="num">En revisión</th>
                         <th class="num">Faltan</th>
                         <th class="num">Medio ambiente</th>
-                        <th style="min-width:120px">Avance</th>
+                        <th class="col-avance">Avance</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -189,7 +189,7 @@
                         <td class="num">{{ $x->ambientalAprobadas }} / {{ $x->metaAmbiental ?? '—' }}</td>
                         <td>
                             @if ($x->meta)
-                                <div class="barra" style="height:10px;margin-top:5px" role="img" aria-label="{{ $x->aprobadas }} de {{ $x->meta }} horas aprobadas">
+                                <div class="barra mini" role="img" aria-label="{{ $x->aprobadas }} de {{ $x->meta }} horas aprobadas">
                                     <i class="{{ $x->faltan ? 'a' : 'v' }}" style="width: {{ $x->porcentaje($x->aprobadas) }}%"></i>
                                 </div>
                             @else

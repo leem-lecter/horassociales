@@ -18,7 +18,7 @@
            aria-label="Comentario para el estudiante"
            placeholder="{{ $txtRechazar ? 'Comentario (obligatorio si no apruebas)' : 'Comentario (opcional)' }}">
     <small class="error-resolver" role="alert" hidden>Escribe un comentario para que el estudiante sepa qué corregir.</small>
-    <div class="fila" style="gap:6px">
+    <div class="fila junta">
         @if ($txtAprobar)
             <button class="boton chico" name="decision" value="aprobar">{{ $txtAprobar }}</button>
         @endif
