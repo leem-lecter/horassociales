@@ -552,6 +552,10 @@ La propuesta es que comparta la misma base de datos: lee las tablas `sse_` (o us
 | Registro `pendiente` | `aprobado`, `rechazado` | Comentario si no aprueba. Cambiar una decisión solo si el registro diario no está cerrado (R13). Al volver a aprobar uno rechazado, revisar R2 |
 | Finalización `enviado` | `aprobado`, `rechazado` | Sin horas pendientes y con la fecha igual al último día con horas (R8). Comentario si la devuelve |
 
+### Resultados con MySQL
+
+**Paso 1 (28 nov), MySQL 8.4.3 de Laragon en modo estricto:** `migrate`, `migrate:rollback` y `migrate` sin errores. El seeder y `sse:periodos`, corridos dos veces cada uno, dejan los mismos conteos (4 usuarios, 3 estudiantes, 3 proyectos, 6 objetivos, 9 horarios, 51 registros, 393 horas y 42 periodos). Las tildes se guardan bien. Las 87 pruebas pasan en MySQL (`php artisan test --configuration=phpunit.mysql.xml`) y en SQLite.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.
