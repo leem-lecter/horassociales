@@ -91,7 +91,7 @@
             @include('horas-sociales::partials.campo', ['name' => 'supervisor_correo', 'label' => 'Correo de la persona responsable', 'valor' => $p?->supervisor_correo, 'tipo' => 'email'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'supervisor_telefono', 'label' => 'Teléfono de contacto', 'valor' => $p?->supervisor_telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'tiempo_estimado', 'label' => 'Tiempo estimado de las actividades', 'valor' => $p?->tiempo_estimado, 'ayuda' => 'Por ejemplo: 5 meses'] + $o)
-            <div class="pila" style="gap:6px">
+            <div class="pila junta">
                 @include('horas-sociales::partials.campo', ['name' => 'fecha_inicio', 'label' => 'Fecha de inicio del servicio social', 'valor' => $p?->fecha_inicio, 'tipo' => 'date', 'ayuda' => 'No puede ser asueto ni vacaciones.'] + $o)
                 @if ($editable)
                     @php $anioHoy = (int) substr(\Itca\HorasSociales\Support\Fechas::hoy(), 0, 4); @endphp
@@ -102,7 +102,7 @@
     </section>
 
     <section class="hoja"><header><h2>3. Objetivos de las actividades</h2></header>
-        @error('objetivos')<p class="nota mal" style="margin-bottom:12px">{{ $message }}</p>@enderror
+        @error('objetivos')<p class="nota mal sep-abajo">{{ $message }}</p>@enderror
         <div class="desliza">
             <table>
                 <thead><tr><th>N.º</th><th>Actividad principal</th><th>Objetivo</th><th>Duración (horas)</th></tr></thead>
@@ -123,7 +123,7 @@
                                            value="{{ $fila[$col] ?? '' }}" style="min-width:{{ $ancho }}px"
                                            @disabled(! $editable) @class(['con-error' => $errors->has("objetivos.$i.$col")])>
                                 @endif
-                                @error("objetivos.$i.$col")<small class="error" style="display:block;color:var(--mal)">{{ $message }}</small>@enderror
+                                @error("objetivos.$i.$col")<small class="error">{{ $message }}</small>@enderror
                             </td>
                         @endforeach
                     </tr>
@@ -132,7 +132,7 @@
             </table>
         </div>
         @if ($editable)
-            <div class="fila" style="margin-top:12px">
+            <div class="fila sep-arriba">
                 <button type="button" class="boton plano chico" id="mas-objetivo">Agregar otra actividad</button>
                 <span class="gris">Las filas vacías no se guardan.</span>
             </div>
@@ -140,9 +140,9 @@
     </section>
 
     <section class="hoja"><header><h2>4. Horario</h2></header>
-        <p class="gris" style="margin-bottom:12px">Escribe las horas en que asistirás, solo con números: al escribir <b>08001200</b> queda <b>08:00 a 12:00</b>. Cada fila usa reloj de 12 horas (en la fila PM, 01:00 a 05:00 es de 1 a 5 de la tarde). No puede coincidir con tus clases ni pasar de 8 horas por día. Deja vacío lo que no uses.</p>
+        <p class="gris sep-abajo">Escribe las horas en que asistirás, solo con números: al escribir <b>08001200</b> queda <b>08:00 a 12:00</b>. Cada fila usa reloj de 12 horas (en la fila PM, 01:00 a 05:00 es de 1 a 5 de la tarde). No puede coincidir con tus clases ni pasar de 8 horas por día. Deja vacío lo que no uses.</p>
         @if (collect($errors->keys())->contains(fn ($k) => str_starts_with($k, 'horario.')))
-            <p class="nota mal" style="margin-bottom:12px">Revisa las celdas marcadas en rojo: cada una debe quedar como <b>08:00 a 12:00</b>, con horas de 00 a 12 y minutos de 00 a 59.</p>
+            <p class="nota mal sep-abajo">Revisa las celdas marcadas en rojo: cada una debe quedar como <b>08:00 a 12:00</b>, con horas de 00 a 12 y minutos de 00 a 59.</p>
         @endif
         <div class="desliza">
             <table class="horario">
@@ -166,16 +166,16 @@
                 </tbody>
             </table>
         </div>
-        <div class="rejilla" style="margin-top:16px">
+        <div class="rejilla sep-arriba-grande">
             @include('horas-sociales::partials.campo', ['name' => 'lugar_ejecucion', 'label' => 'Lugar donde se ejecutará el proyecto', 'valor' => $p?->lugar_ejecucion, 'cls' => 'ancho'] + $o)
             <div class="ancho">
-                <label class="fila" style="align-items:flex-start;flex-wrap:nowrap">
+                <label class="fila casilla">
                     <input type="hidden" name="declaracion_aceptada" value="0" @disabled(! $editable)>
-                    <input type="checkbox" name="declaracion_aceptada" value="1" id="c-declaracion_aceptada" style="margin-top:4px"
+                    <input type="checkbox" name="declaracion_aceptada" value="1" id="c-declaracion_aceptada"
                            @checked(old('declaracion_aceptada', $p?->declaracion_aceptada)) @disabled(! $editable) required>
                     <span>Doy fe de que he leído las reglas y recomendaciones de la charla informativa de Servicio Social Estudiantil, y me comprometo a realizar las actividades de este proyecto y a reportar cualquier anomalía a mi coordinador.</span>
                 </label>
-                @error('declaracion_aceptada')<small class="error" style="color:var(--mal);font-weight:500">{{ $message }}</small>@enderror
+                @error('declaracion_aceptada')<small class="error">{{ $message }}</small>@enderror
             </div>
         </div>
     </section>
@@ -184,9 +184,9 @@
             <span class="pastilla {{ $estados[$estado][0] }}">{{ $estados[$estado][1] }}</span></header>
         <p class="gris">La marca el coordinador desde su aplicación. La firma y el sello se siguen poniendo a mano en la hoja impresa.</p>
         @if ($p?->comentario_coordinador && $estado !== 'rechazado')
-            <p style="margin-top:10px"><b>Comentario:</b> {{ $p->comentario_coordinador }}</p>
+            <p class="sep-arriba"><b>Comentario:</b> {{ $p->comentario_coordinador }}</p>
         @endif
-        <div class="fila" style="margin-top:14px">
+        <div class="fila sep-arriba">
             @if ($editable)
                 {{-- formnovalidate: el borrador se puede guardar a medias --}}
                 <button type="submit" name="accion" value="borrador" class="boton suave" formnovalidate>Guardar borrador</button>

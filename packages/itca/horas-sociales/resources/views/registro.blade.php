@@ -50,11 +50,11 @@
     @endif
 
     <div class="dos">
-        <form class="hoja pila" id="form-registro" method="POST" action="{{ route('sse.registro.guardar') }}" enctype="multipart/form-data" style="gap:14px">
+        <form class="hoja pila media" id="form-registro" method="POST" action="{{ route('sse.registro.guardar') }}" enctype="multipart/form-data">
             @csrf
-            <h2>Nuevo registro</h2>
+            <header><h2>Nuevo registro</h2></header>
 
-            <div class="pila" style="gap:6px">
+            <div class="pila junta">
                 @include('horas-sociales::partials.campo', ['name' => 'fecha', 'label' => 'Fecha', 'valor' => $hoy, 'tipo' => 'date', 'ayuda' => 'No se aceptan asuetos ni vacaciones.'] + $o)
                 @include('horas-sociales::partials.dias-no-habiles', ['periodos' => $periodos, 'anios' => $anios])
             </div>
@@ -84,7 +84,7 @@
                 </nav>
             </header>
             @if ($esAmbiental && $resumen->metaAmbiental)
-                <p class="gris" style="margin-bottom:10px">Llevas {{ $resumen->ambientalAprobadas }} horas aprobadas de las {{ $resumen->metaAmbiental }} que pide tu carrera.</p>
+                <p class="gris sep-abajo">Llevas {{ $resumen->ambientalAprobadas }} horas aprobadas de las {{ $resumen->metaAmbiental }} que pide tu carrera.</p>
             @endif
 
             <div class="desliza">
@@ -102,16 +102,16 @@
                     <tbody>
                     @forelse ($registros as $r)
                         <tr>
-                            <td class="num gris" style="white-space:nowrap">{{ $hojaFila[$r->id] ?? '—' }}</td>
-                            <td style="white-space:nowrap">{{ $fecha($r->fecha) }}</td>
+                            <td class="num gris sin-corte">{{ $hojaFila[$r->id] ?? '—' }}</td>
+                            <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                             <td>{{ $r->actividad }}
                                 @if ($r->comentario_coordinador)
-                                    <br><small style="color:{{ $r->estado === 'rechazado' ? 'var(--mal)' : 'var(--gris)' }}">Coordinador: {{ $r->comentario_coordinador }}</small>
+                                    <br><small class="comentario{{ $r->estado === 'rechazado' ? ' mal' : '' }}">Coordinador: {{ $r->comentario_coordinador }}</small>
                                 @endif
                             </td>
                             <td class="num">{{ $r->horas }}</td>
                             @if ($esAmbiental)
-                                <td style="white-space:nowrap">
+                                <td class="sin-corte">
                                     @forelse ($r->evidencias as $i => $ev)
                                         <a href="{{ route('sse.registro.foto', [$r, $ev]) }}" target="_blank" rel="noopener" title="{{ $ev->nombre_original }}">Foto {{ $i + 1 }}</a>@if (! $loop->last)<br>@endif
                                     @empty
@@ -142,7 +142,7 @@
                     </tfoot>
                 </table>
             </div>
-            <p class="gris" style="margin-top:10px;font-size:13px">«Hoja · fila» te dice en qué hoja y renglón del formulario en papel va cada registro ({{ config('horas-sociales.filas_por_hoja') }} renglones por hoja, en orden de fecha). Si registras tarde un día anterior, las filas siguientes se corren una.</p>
+            <p class="gris sep-arriba texto-chico">«Hoja · fila» te dice en qué hoja y renglón del formulario en papel va cada registro ({{ config('horas-sociales.filas_por_hoja') }} renglones por hoja, en orden de fecha). Si registras tarde un día anterior, las filas siguientes se corren una.</p>
         </section>
     </div>
 

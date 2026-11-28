@@ -32,6 +32,11 @@
 .sse [hidden]{display:none !important}
 .sse .codigo{font:600 11px var(--mono);letter-spacing:.04em;color:var(--tinta);background:var(--gris-claro);border:1px solid var(--linea);padding:1px 6px;border-radius:var(--radio);white-space:nowrap}
 .sse .gris{color:var(--gris)} .sse .num{font-variant-numeric:tabular-nums}
+/* Utilidades (antes eran estilos en línea) */
+.sse .sep-arriba-chico{margin-top:8px} .sse .sep-arriba{margin-top:12px} .sse .sep-arriba-grande{margin-top:16px}
+.sse .sep-abajo{margin-bottom:12px}
+.sse .sin-corte{white-space:nowrap} .sse .texto-chico{font-size:13px}
+.sse .pila.junta{gap:6px} .sse .pila.media{gap:12px}
 
 /* Marco: menú lateral + contenido */
 .sse .marco{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
@@ -57,7 +62,8 @@
 /* Tarjetas, como los paneles del portal */
 .sse .hoja{background:var(--fondo);border:1px solid var(--linea);border-radius:var(--radio);padding:16px 18px}
 .sse .hoja>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
-.sse .hoja>header:first-child{margin:-16px -18px 16px;padding:10px 18px;background:var(--gris-claro);border-bottom:1px solid var(--linea)}
+.sse .hoja>header:first-of-type{margin:-16px -18px 16px;padding:10px 18px;background:var(--gris-claro);border-bottom:1px solid var(--linea)}
+.sse .hoja.pila>header:first-of-type{margin-bottom:0}
 .sse .hoja h3{margin:18px 0 8px}
 
 /* Formularios */
@@ -66,7 +72,12 @@
 .sse .campo{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sse .campo>span{font-size:13px;font-weight:700}
 .sse .campo small{font-size:12px;color:var(--gris)}
-.sse .campo .error{color:var(--mal);font-weight:600}
+.sse .campo .error,.sse small.error{color:var(--mal);font-weight:600}
+.sse td small.error{display:block}
+.sse small.comentario{color:var(--gris)}
+.sse small.comentario.mal{color:var(--mal)}
+.sse .casilla{align-items:flex-start;flex-wrap:nowrap}
+.sse .casilla input{margin-top:4px}
 .sse input,.sse select,.sse textarea{width:100%;background:var(--fondo);border:1px solid var(--linea-fuerte);border-radius:var(--radio);padding:7px 10px;min-height:36px}
 .sse input:focus,.sse select:focus,.sse textarea:focus{border-color:var(--rojo)}
 .sse textarea{min-height:76px;resize:vertical}
@@ -114,13 +125,18 @@
 .sse .cifra{display:flex;flex-direction:column;gap:2px}
 .sse .cifra b{font:700 30px/1.1 var(--texto);font-variant-numeric:tabular-nums}
 .sse .cifra span{font-size:13px;color:var(--gris)}
-.sse .barra{display:flex;height:14px;overflow:hidden;background:var(--gris-claro);border:1px solid var(--linea-fuerte)}
+.sse .cifra b .de{font:inherit;color:var(--gris)}
+.sse .barra{margin:18px 0 8px;display:flex;height:14px;overflow:hidden;background:var(--gris-claro);border:1px solid var(--linea-fuerte)}
 .sse .barra i{display:block;height:100%}
 .sse .barra .a{background:var(--rojo)}
 .sse .barra .p{background:repeating-linear-gradient(135deg,var(--rojo) 0 4px,var(--fondo) 4px 8px)}
 .sse .barra .v{background:var(--ok)}
 .sse .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--gris)}
 .sse .leyenda i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+.sse .leyenda i.a{background:var(--rojo)}
+.sse .leyenda i.p{background:repeating-linear-gradient(135deg,var(--rojo) 0 3px,var(--fondo) 3px 6px)}
+.sse .leyenda i.v{background:var(--ok)}
+.sse .leyenda i.f{background:var(--gris-claro);border-color:var(--linea-fuerte)}
 .sse .dos{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
 .sse .lista{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:70ch}
 
@@ -140,6 +156,7 @@
 
 /* Ingreso */
 .sse .ingreso{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--gris-claro)}
+.sse .ingreso h1{margin-top:10px}
 .sse .ingreso .hoja{width:100%;max-width:400px;display:flex;flex-direction:column;gap:16px;border-top:4px solid var(--rojo)}
 .sse .demo{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--linea-fuerte);padding-top:14px;font-size:13px}
 
@@ -175,5 +192,9 @@
   .sse .principal{padding-top:20px}
   .sse .dos{grid-template-columns:minmax(0,1fr)}
   .sse h1{font-size:23px}
+  .sse th,.sse td{padding:6px 7px}
+  .sse .hoja{padding:14px 12px}
+  .sse .hoja>header:first-of-type{margin:-14px -12px 14px;padding:10px 12px}
+  .sse .hoja.pila>header:first-of-type{margin-bottom:0}
 }
 </style>

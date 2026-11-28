@@ -87,7 +87,7 @@
             @include('horas-sociales::partials.campo', ['name' => 'telefono', 'label' => 'Teléfono', 'valor' => $e->telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'correo', 'label' => 'Correo electrónico', 'valor' => $e->correo, 'tipo' => 'email'] + $o)
         </div>
-        <p class="gris" style="margin-top:12px">Nombre, escuela, carrera y carné vienen de tu proyecto de trabajo y no se cambian aquí.</p>
+        <p class="gris sep-arriba">Nombre, escuela, carrera y carné vienen de tu proyecto de trabajo y no se cambian aquí.</p>
     </section>
 
     <section class="hoja"><header><h2>Datos de la institución</h2></header>
@@ -101,7 +101,7 @@
             @include('horas-sociales::partials.campo', ['name' => 'observaciones', 'label' => 'Observaciones (opcional)', 'valor' => $f?->observaciones, 'tipo' => 'area', 'cls' => 'ancho', 'dis' => ! $editable])
         </div>
 
-        <div class="fila" style="margin-top:16px">
+        <div class="fila sep-arriba-grande">
             @if ($editable)
                 {{-- formnovalidate: el borrador se puede guardar a medias --}}
                 <button type="submit" name="accion" value="borrador" class="boton suave" formnovalidate>Guardar borrador</button>

@@ -34,23 +34,23 @@
     </section>
 
     <section class="hoja"><header><h2>Días no hábiles</h2></header>
-        <p class="gris" style="margin-bottom:12px">En estas fechas no se registran horas sociales. Son los asuetos nacionales y las vacaciones completas de Semana Santa, agosto y fin de año. El coordinador puede agregar otros periodos.</p>
-        <div class="pila" style="gap:10px">
+        <p class="gris sep-abajo">En estas fechas no se registran horas sociales. Son los asuetos nacionales y las vacaciones completas de Semana Santa, agosto y fin de año. El coordinador puede agregar otros periodos.</p>
+        <div class="pila media">
             @foreach ($porAnio as $anio => $lista)
                 <details class="anio-reglas" @if ($anio === $actual) open @endif>
                     <summary>{{ $anio }}{{ $anio === $actual ? ' (este año)' : '' }} · {{ $lista->count() }} {{ $lista->count() === 1 ? 'periodo' : 'periodos' }}</summary>
                     @if ($lista->isEmpty())
-                        <p class="gris" style="margin-top:8px">No hay días no hábiles cargados para {{ $anio }}.
+                        <p class="gris sep-arriba-chico">No hay días no hábiles cargados para {{ $anio }}.
                             @if ($esProfesor) Cárgalos con <code>php artisan sse:periodos {{ $anio }}</code>. @else Avísale a tu coordinador. @endif
                         </p>
                     @else
-                        <div class="desliza" style="margin-top:8px">
+                        <div class="desliza sep-arriba-chico">
                             <table>
                                 <thead><tr><th>Fechas</th><th>Motivo</th><th>Tipo</th><th class="num">Días</th></tr></thead>
                                 <tbody>
                                 @foreach ($lista as $p)
                                     <tr>
-                                        <td style="white-space:nowrap">{{ $p->fecha_inicio->isSameDay($p->fecha_fin) ? $dia($p->fecha_inicio, $anio) : 'del '.$dia($p->fecha_inicio, $anio).' al '.$dia($p->fecha_fin, $anio) }}</td>
+                                        <td class="sin-corte">{{ $p->fecha_inicio->isSameDay($p->fecha_fin) ? $dia($p->fecha_inicio, $anio) : 'del '.$dia($p->fecha_inicio, $anio).' al '.$dia($p->fecha_fin, $anio) }}</td>
                                         <td>{{ $p->nombre }}</td>
                                         <td>{{ $tipos[$p->tipo] ?? $p->tipo }}</td>
                                         <td class="num">{{ (int) $p->fecha_inicio->diffInDays($p->fecha_fin) + 1 }}</td>

@@ -25,17 +25,17 @@
             <div class="cifra"><b>{{ $resumen->aprobadas }}</b><span>horas aprobadas</span></div>
             <div class="cifra"><b>{{ $resumen->pendientes }}</b><span>horas en revisión</span></div>
             <div class="cifra"><b>{{ $resumen->meta ? $resumen->faltan : '—' }}</b><span>horas que faltan</span></div>
-            <div class="cifra"><b>{{ $resumen->ambientalAprobadas }}<span style="font:inherit;color:var(--gris)"> / {{ $resumen->metaAmbiental ?? '—' }}</span></b><span>horas de medio ambiente</span></div>
+            <div class="cifra"><b>{{ $resumen->ambientalAprobadas }}<span class="de"> / {{ $resumen->metaAmbiental ?? '—' }}</span></b><span>horas de medio ambiente</span></div>
         </div>
         @if ($resumen->meta)
-            <div class="barra" style="margin:18px 0 8px" role="img" aria-label="{{ $resumen->aprobadas }} de {{ $resumen->meta }} horas aprobadas">
+            <div class="barra" role="img" aria-label="{{ $resumen->aprobadas }} de {{ $resumen->meta }} horas aprobadas">
                 <i class="a" style="width: {{ $resumen->porcentaje($resumen->aprobadas) }}%"></i>
                 <i class="p" style="width: {{ $resumen->porcentaje($resumen->pendientes) }}%"></i>
             </div>
             <div class="leyenda">
-                <span><i style="background:var(--azul)"></i>Aprobadas</span>
-                <span><i style="background:repeating-linear-gradient(135deg,var(--azul) 0 3px,var(--azul-suave) 3px 6px)"></i>En revisión</span>
-                <span><i style="background:var(--papel);border:1px solid var(--linea)"></i>Faltan</span>
+                <span><i class="a"></i>Aprobadas</span>
+                <span><i class="p"></i>En revisión</span>
+                <span><i class="f"></i>Faltan</span>
             </div>
         @endif
     </section>
@@ -71,7 +71,7 @@
                 <tbody>
                 @forelse ($ultimos as $r)
                     <tr>
-                        <td style="white-space:nowrap">{{ $fecha($r->fecha) }}</td>
+                        <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                         <td>{{ $r->actividad }}</td>
                         <td>{{ $r->tipo === 'ambiental' ? 'Medio ambiente' : 'General' }}</td>
                         <td class="num">{{ $r->horas }}</td>

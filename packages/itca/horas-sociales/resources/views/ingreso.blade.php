@@ -11,8 +11,8 @@
             @csrf
             <div>
                 <span class="codigo">SSE · ITCA-FEPADE · PRUEBAS</span>
-                <h1 style="margin-top:10px">Registro de horas sociales</h1>
-                <p class="gris" style="margin-top:6px">Entra con tu carnet para registrar tu servicio social y ver cuántas horas llevas.</p>
+                <h1>Registro de horas sociales</h1>
+                <p class="gris sep-arriba-chico">Entra con tu carnet para registrar tu servicio social y ver cuántas horas llevas.</p>
             </div>
             <label class="campo"><span>Carnet</span>
                 <input name="carnet" id="c-carnet" value="{{ old('carnet') }}" autocomplete="username" inputmode="numeric" required class="{{ $errors->has('carnet') ? 'con-error' : '' }}">
