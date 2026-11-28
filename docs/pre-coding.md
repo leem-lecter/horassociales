@@ -571,6 +571,8 @@ La propuesta es que comparta la misma base de datos: lee las tablas `sse_` (o us
 
 El `.env` local quedó apuntando a `sse_host` (la copia anterior está en `.env.backup`). `php artisan test` sigue usando SQLite en memoria y no toca esa base.
 
+**Paso 3 (28 nov):** se agregó `vista_profesor` (`SSE_VISTA_PROFESOR`), apagada por defecto, como describe el punto 4. `VistaProfesorApagadaTest` suma 9 pruebas (96 en total, en SQLite y MySQL): valor por defecto, rutas, aviso y menú del profesor, pantallas del estudiante y fotos de evidencia. **Para la guía:** si la aplicación usa `config:cache` o `route:cache`, hay que regenerarlas al cambiar la variable.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.

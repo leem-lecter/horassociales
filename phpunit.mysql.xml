@@ -45,5 +45,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SSE_LOGIN_PRUEBA" value="true"/>
+        <env name="SSE_VISTA_PROFESOR" value="true"/>
     </php>
 </phpunit>

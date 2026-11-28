@@ -4,8 +4,10 @@
 
 @section('sse-contenido')
     <div><div class="cabecera"><h1>Horas sociales</h1></div></div>
-    @if ($esProfesor)
+    @if ($esProfesor && \Illuminate\Support\Facades\Route::has('sse.revision'))
         <p class="nota">Entraste como profesor. Revisa y aprueba lo que envían los estudiantes en <a href="{{ route('sse.revision') }}">Revisión de horas</a>.</p>
+    @elseif ($esProfesor)
+        <p class="nota">Entraste como profesor. Los proyectos, las horas y las hojas de finalización se revisan en tu aplicación, no en este módulo.</p>
     @else
         <p class="nota mal"><b>Tu cuenta no tiene carnet.</b> Para registrar horas sociales, tu usuario necesita un carnet de estudiante. Pide al coordinador que lo agregue.</p>
     @endif
