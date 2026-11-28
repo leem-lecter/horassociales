@@ -573,6 +573,12 @@ El `.env` local quedó apuntando a `sse_host` (la copia anterior está en `.env.
 
 **Paso 3 (28 nov):** se agregó `vista_profesor` (`SSE_VISTA_PROFESOR`), apagada por defecto, como describe el punto 4. `VistaProfesorApagadaTest` suma 9 pruebas (96 en total, en SQLite y MySQL): valor por defecto, rutas, aviso y menú del profesor, pantallas del estudiante y fotos de evidencia. **Para la guía:** si la aplicación usa `config:cache` o `route:cache`, hay que regenerarlas al cambiar la variable.
 
+**Paso 4 (28 nov):** D5: `DatosDePruebaSeeder` se detiene sin `SSE_LOGIN_PRUEBA=true`, antes de escribir nada. D6: con la hoja de finalización enviada o aprobada el proyecto no se reabre.
+
+**D9 (confirmada el 28 nov, tras la revisión de D6):** cerrar los otros caminos que permitían saltarse D6. Guardar el proyecto, la hoja y el registro diario leen y revisan los datos **después** de bloquear al estudiante (`Estudiante::bloquear()`): el proyecto no se guarda con la hoja enviada, y ni la hoja ni un registro entran si el proyecto dejó de estar aprobado. Al reabrir se bloquea además la fila del proyecto, para no borrar un rechazo del profesor. `ProteccionesEntregaTest` suma 12 casos (108 en total, en SQLite y MySQL), y en MySQL se probó con dos conexiones: guardar proyecto, hoja, registro y reabrir esperan el bloqueo y rechazan con su mensaje.
+
+**Limitación conocida:** eliminar un registro (`RegistroController::borrar`) revisa R13 sin bloquear al estudiante. Si la hoja se envía justo en ese instante, podría borrarse el último día y la fecha de la hoja dejaría de coincidir (R8); el profesor no podría aprobarla y tendría que devolverla.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.

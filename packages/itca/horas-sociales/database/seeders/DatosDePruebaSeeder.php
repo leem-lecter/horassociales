@@ -21,6 +21,12 @@ class DatosDePruebaSeeder extends Seeder
 {
     public function run(): void
     {
+        // Crea cuentas con una contraseña conocida: nunca en la aplicación del profesor.
+        if (! config('horas-sociales.login_de_prueba')) {
+            throw new \RuntimeException('Estos datos son solo para el proyecto de pruebas y no se cargaron. '
+                .'Para cargarlos hace falta SSE_LOGIN_PRUEBA=true.');
+        }
+
         $this->call(PeriodosNoHabilesSeeder::class);
 
         $this->usuario('coordinador', 'Coordinador de SSE', 'coordinador@ejemplo.edu.sv', 'profesor');

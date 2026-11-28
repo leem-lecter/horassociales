@@ -55,43 +55,59 @@ class FinalizacionController extends Controller
         $estudiante = $request->estudiante();
         $proyecto = $request->proyecto();
 
-        $finalizacion = $proyecto->finalizacion
-            ?? new Finalizacion(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
+        $guardada = DB::transaction(function () use ($request, $estudiante, $proyecto) {
+            // El mismo bloqueo que usan el registro diario y el proyecto.
+            $estudiante->bloquear();
 
-        // Enviada o aprobada no se cambia, aunque la pantalla deshabilite los campos.
-        if ($finalizacion->exists && ! $finalizacion->editable()) {
+            // R1 otra vez, ya con el bloqueo: el proyecto pudo reabrirse en este instante.
+            if (! $proyecto->refresh()->permiteRegistrarHoras()) {
+                throw ValidationException::withMessages(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
+            }
+
+            $finalizacion = $proyecto->finalizacion()->first()
+                ?? new Finalizacion(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
+
+            // Enviada o aprobada no se cambia, aunque la pantalla deshabilite los campos.
+            if ($finalizacion->exists && ! $finalizacion->editable()) {
+                return false;
+            }
+
+            $this->escribir($request, $estudiante, $proyecto, $finalizacion);
+
+            return true;
+        });
+
+        if (! $guardada) {
             return redirect()->route('sse.finalizacion')->with('sse_error',
                 'Ya enviaste tu hoja de finalización y no se puede cambiar. Si hay que corregirla, el coordinador debe devolvértela.');
         }
 
-        $enviar = $request->enviando();
-
-        DB::transaction(function () use ($request, $estudiante, $proyecto, $finalizacion, $enviar) {
-            // El mismo bloqueo que usa el registro diario: mientras se envía, no entra un registro nuevo.
-            Estudiante::whereKey($estudiante->id)->lockForUpdate()->first();
-
-            if ($enviar) {
-                self::revisarR8($proyecto, $request->validated('fecha_finalizacion'));
-            }
-
-            $estudiante->update($request->datosEstudiante());
-
-            $finalizacion->fill($request->datosFinalizacion());
-            if ($enviar) {
-                $finalizacion->fill([
-                    'estado' => Finalizacion::ENVIADO,
-                    'enviado_at' => now(),
-                    'comentario_coordinador' => null,
-                    'resuelto_at' => null,
-                    'resuelto_por' => null,
-                ]);
-            }
-            $finalizacion->save();
-        });
-
-        return redirect()->route('sse.finalizacion')->with('sse_aviso', $enviar
+        return redirect()->route('sse.finalizacion')->with('sse_aviso', $request->enviando()
             ? 'Hoja de finalización enviada al coordinador. Tu registro diario de este proyecto quedó cerrado.'
             : 'Borrador guardado.');
+    }
+
+    /** Guarda la hoja y los datos del estudiante; al enviar, revisa R8 y la manda a revisión. */
+    private function escribir(FinalizacionRequest $request, Estudiante $estudiante, Proyecto $proyecto, Finalizacion $finalizacion): void
+    {
+        $enviar = $request->enviando();
+        if ($enviar) {
+            self::revisarR8($proyecto, $request->validated('fecha_finalizacion'));
+        }
+
+        $estudiante->update($request->datosEstudiante());
+
+        $finalizacion->fill($request->datosFinalizacion());
+        if ($enviar) {
+            $finalizacion->fill([
+                'estado' => Finalizacion::ENVIADO,
+                'enviado_at' => now(),
+                'comentario_coordinador' => null,
+                'resuelto_at' => null,
+                'resuelto_por' => null,
+            ]);
+        }
+        $finalizacion->save();
     }
 
     /** R8: la fecha de finalización es la del último registro que cuenta (no rechazado). */

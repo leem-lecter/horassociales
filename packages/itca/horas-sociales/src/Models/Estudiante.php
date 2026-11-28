@@ -40,6 +40,15 @@ class Estudiante extends Model
         );
     }
 
+    /**
+     * Bloquea su fila hasta que termine la transacción actual: así las acciones del mismo
+     * estudiante pasan una por una. Lo que se revise debe leerse después de llamarlo.
+     */
+    public function bloquear(): void
+    {
+        static::whereKey($this->id)->lockForUpdate()->first();
+    }
+
     public function proyectos(): HasMany
     {
         return $this->hasMany(Proyecto::class, 'estudiante_id');
