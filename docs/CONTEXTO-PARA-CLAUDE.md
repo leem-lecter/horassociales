@@ -22,7 +22,8 @@ está confirmado.
 | Proyecto Laravel de pruebas | `C:\Users\eemma\Documents\Horas sociales proyecto\sse-host` (computadora de la sala; la laptop anterior se averió) |
 | El módulo (lo único que se entrega) | `sse-host/packages/itca/horas-sociales/` |
 | Prototipo HTML (cómo se ve y se comporta cada pantalla) | `sse-host/docs/prototipo-horas-sociales.html` |
-| Pre-coding (plan, reglas, módulos; se marca ahí lo terminado) | https://claude.ai/artifact/7b3B7f4BKwuwZg9887mLoP |
+| Pre-coding (plan, reglas, módulos; se marca ahí lo terminado) | `sse-host/docs/pre-coding.md` (copia de trabajo desde el 28 nov; el original en claude.ai: https://claude.ai/artifact/7b3B7f4BKwuwZg9887mLoP) |
+| Instrucciones fijas para Claude Code | `sse-host/CLAUDE.md` |
 | Repositorio de GitHub (decidido) | https://github.com/leem-lecter/horassociales (rama `main`) |
 | Este archivo | `sse-host/docs/CONTEXTO-PARA-CLAUDE.md` |
 
@@ -292,13 +293,17 @@ pre-coding), se confirman las decisiones y después se programa.
 
 ## 11. Mensajes para abrir un chat nuevo
 
-**M7 (el siguiente):**
+**M7 (el siguiente), en Claude Code** (abrirlo con `claude` dentro de `sse-host`; lee `CLAUDE.md` solo):
 
 ```
 Vamos a continuar el proyecto de horas sociales con el M7 · Pruebas finales y entrega.
-Lee primero el archivo de contexto: sse-host/docs/CONTEXTO-PARA-CLAUDE.md
-y el pre-coding: https://claude.ai/artifact/7b3B7f4BKwuwZg9887mLoP
-El proyecto está en C:\Users\eemma\Documents\Horas sociales proyecto\sse-host
+Lee primero docs/CONTEXTO-PARA-CLAUDE.md completo y docs/pre-coding.md.
+
+Antes de empezar:
+1. Revisa con git que la rama ajuste-visual ya esté unida a main y subida. Si no, dime qué falta y espera.
+2. Haz el pre-coding de M7: qué se prueba con MySQL, qué lleva la guía de instalación y el README,
+   cómo se apaga la vista de revisión (M6) al instalar el módulo y cómo la app del profesor lee lo que guarda.
+   Anótalo en docs/pre-coding.md, pídeme confirmar las decisiones y no programes hasta que yo confirme.
 ```
 
 Abrir cada chat en la aplicación de escritorio, en esta computadora, y conectar
