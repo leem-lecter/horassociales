@@ -556,6 +556,21 @@ La propuesta es que comparta la misma base de datos: lee las tablas `sse_` (o us
 
 **Paso 1 (28 nov), MySQL 8.4.3 de Laragon en modo estricto:** `migrate`, `migrate:rollback` y `migrate` sin errores. El seeder y `sse:periodos`, corridos dos veces cada uno, dejan los mismos conteos (4 usuarios, 3 estudiantes, 3 proyectos, 6 objetivos, 9 horarios, 51 registros, 393 horas y 42 periodos). Las tildes se guardan bien. Las 87 pruebas pasan en MySQL (`php artisan test --configuration=phpunit.mysql.xml`) y en SQLite.
 
+**Paso 2 (28 nov):** se probó con scripts temporales, fuera del proyecto. No hubo que cambiar código ni migraciones.
+
+| Prueba | Resultado en MySQL |
+| --- | --- |
+| Textos con el máximo de letras (con ñ, tildes y emoji) | Proyecto, registro, comentario del profesor y finalización se guardan. Un nombre de foto de más de 255 letras se recorta sin error |
+| Una letra de más (proyecto) | Muestra el mensaje junto al campo, sin error 500. En los demás formularios se comparó cada `max:` con su columna y coinciden |
+| Fechas raras en un borrador | Ninguna da error 500 |
+| Búsqueda del profesor | No distingue mayúsculas, tildes ni ñ: `nunez` encuentra a "José Núñez", y `peña` encuentra "Peña" y "Pena". Se deja así |
+| Doble envío (R2) | 3 rondas de 8 envíos simultáneos de 5 h: en cada una se guardó 1 y R2 rechazó 7. Con el estudiante bloqueado por otra transacción, el envío espera |
+| Fecha de hoy (R4) | Se calcula en PHP con la hora de El Salvador; hoy se acepta y la prueba de las 7:00 p. m. pasa en MySQL |
+
+**Para la guía:** la columna `sse_estudiantes.carnet` admite 20 letras. Si el usuario de la aplicación del profesor tiene un carnet más largo, MySQL responde con error 500 (SQLite no lo notaba). Los carnets de prueba tienen 6 cifras; la guía lo pondrá como requisito.
+
+El `.env` local quedó apuntando a `sse_host` (la copia anterior está en `.env.backup`). `php artisan test` sigue usando SQLite en memoria y no toca esa base.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.
