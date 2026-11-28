@@ -579,6 +579,20 @@ El `.env` local quedó apuntando a `sse_host` (la copia anterior está en `.env.
 
 **Limitación conocida:** eliminar un registro (`RegistroController::borrar`) revisa R13 sin bloquear al estudiante. Si la hoja se envía justo en ese instante, podría borrarse el último día y la fecha de la hoja dejaría de coincidir (R8); el profesor no podría aprobarla y tendría que devolverla.
 
+**Paso 5 (28 nov):** recorrido completo en el navegador sobre MySQL, hecho por el usuario desde datos recién generados. Se comprobó además en la base lo que quedó guardado.
+
+| Pantalla | Probado |
+| --- | --- |
+| Proyecto | Aviso de día no hábil, enviar, aprobar, reabrir un aprobado y volver a aprobar |
+| Registro diario | Fechas anteriores al inicio y futuras, límite de 8 h, medio ambiente sin y con foto, eliminar |
+| Aprobaciones | No aprobar con comentario obligatorio, aprobar en lote, 403 para el estudiante, R2 al cambiar una decisión |
+| Finalización | R8, enviar con horas en revisión, cierre del registro y del proyecto, devolver, corregir y aprobar (288 de 300 h) |
+| Celular (simulado a 380 px) | Pantallas del estudiante y un registro con foto |
+
+El usuario no reportó fallos y `storage/logs` no tiene errores de la aplicación de ese día. En el recorrido, el proyecto de prueba de 250042 trae la fecha de inicio en el futuro: hay que cambiarla antes de registrar horas (es un dato del seeder, no un fallo).
+
+**Para la guía (fotos):** las carpetas de fotos se nombran con los números de estudiante y de registro, y al eliminar un registro se borra su carpeta completa. Si la base se reinicia, o dos bases comparten el mismo disco, un registro nuevo puede repetir esos números y su borrado eliminaría fotos de la otra. Pasó en el proyecto de pruebas (SQLite y MySQL comparten `storage/app/private`) y la foto se restauró desde una copia. La guía debe decir: una sola base por disco de fotos, y respaldar o restaurar base y fotos juntas.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.
