@@ -17,7 +17,7 @@ Para instalarlo en una aplicación Laravel, leer **[INSTALACION.md](INSTALACION.
 ## Requisitos
 
 - PHP 8.3 o más nuevo.
-- **Laravel 13** (probado con Laravel 13.17). `composer.json` admite Laravel 12, pero **no se probó**.
+- **Laravel 13** (probado con Laravel 13.17 y con una instalación nueva de Laravel 13.45). `composer.json` admite Laravel 12, pero **no se probó**.
 - **MySQL** (probado con MySQL 8.4.3 en modo estricto).
 - Un modelo de usuario con inicio de sesión ya funcionando en la aplicación del profesor.
 
@@ -70,7 +70,7 @@ src/
   Http/Requests/                 Validación de formularios y de las decisiones del profesor
   Http/Middleware/SoloEstudiante.php  Manda al profesor a Revisión desde las pantallas del estudiante (solo si la vista está encendida)
   Rules/DiaHabil.php             Regla R5 para fechas
-  Support/                       CalendarioSalvadoreno, Resumen, Fechas, HojaFila
+  Support/                       CalendarioSalvadoreno, Resumen, Fechas, HojaFila, VistaProfesor
   Console/                       Comando sse:periodos
 tests/Feature/                   Pruebas automáticas del módulo (dependen del proyecto de pruebas)
 ```

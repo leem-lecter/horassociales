@@ -52,30 +52,7 @@ class FinalizacionController extends Controller
 
     public function guardar(FinalizacionRequest $request)
     {
-        $estudiante = $request->estudiante();
-        $proyecto = $request->proyecto();
-
-        $guardada = DB::transaction(function () use ($request, $estudiante, $proyecto) {
-            // El mismo bloqueo que usan el registro diario y el proyecto.
-            $estudiante->bloquear();
-
-            // R1 otra vez, ya con el bloqueo: el proyecto pudo reabrirse en este instante.
-            if (! $proyecto->refresh()->permiteRegistrarHoras()) {
-                throw ValidationException::withMessages(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
-            }
-
-            $finalizacion = $proyecto->finalizacion()->first()
-                ?? new Finalizacion(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
-
-            // Enviada o aprobada no se cambia, aunque la pantalla deshabilite los campos.
-            if ($finalizacion->exists && ! $finalizacion->editable()) {
-                return false;
-            }
-
-            $this->escribir($request, $estudiante, $proyecto, $finalizacion);
-
-            return true;
-        });
+        $guardada = DB::transaction(fn () => $this->guardarEnTransaccion($request));
 
         if (! $guardada) {
             return redirect()->route('sse.finalizacion')->with('sse_error',
@@ -85,6 +62,33 @@ class FinalizacionController extends Controller
         return redirect()->route('sse.finalizacion')->with('sse_aviso', $request->enviando()
             ? 'Hoja de finalización enviada al coordinador. Tu registro diario de este proyecto quedó cerrado.'
             : 'Borrador guardado.');
+    }
+
+    /** false si la hoja ya no se puede cambiar. Corre dentro de la transacción de guardar(). */
+    private function guardarEnTransaccion(FinalizacionRequest $request): bool
+    {
+        $estudiante = $request->estudiante();
+        $proyecto = $request->proyecto();
+
+        // El mismo bloqueo que usan el registro diario y el proyecto.
+        $estudiante->bloquear();
+
+        // R1 otra vez, ya con el bloqueo: el proyecto pudo reabrirse en este instante.
+        if (! $proyecto->refresh()->permiteRegistrarHoras()) {
+            throw ValidationException::withMessages(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
+        }
+
+        $finalizacion = $proyecto->finalizacion()->first()
+            ?? new Finalizacion(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
+
+        // Enviada o aprobada no se cambia, aunque la pantalla deshabilite los campos.
+        if ($finalizacion->exists && ! $finalizacion->editable()) {
+            return false;
+        }
+
+        $this->escribir($request, $estudiante, $proyecto, $finalizacion);
+
+        return true;
     }
 
     /** Guarda la hoja y los datos del estudiante; al enviar, revisa R8 y la manda a revisión. */

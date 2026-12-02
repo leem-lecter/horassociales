@@ -9,7 +9,8 @@ ITCA-FEPADE. El estudiante registra su proyecto (FBSSE-001), sus horas diarias (
 finalización (FBSSE-003); el profesor aprueba. El módulo se acopla después a la app Laravel + MySQL del profesor.
 
 - **Lo único que se entrega:** `packages/itca/horas-sociales/`.
-- **Fuente de verdad:** `docs/CONTEXTO-PARA-CLAUDE.md` (léelo completo al empezar un módulo).
+- **Fuente de verdad:** `docs/CONTEXTO-PARA-CLAUDE.md` (léelo completo al empezar un módulo). Está solo en esta
+  computadora: lo ignora `.gitignore` y no va en los commits.
 - **Pre-coding:** `docs/pre-coding.md` (plan, reglas R1–R13, decisiones y módulos M0–M7).
 - **Prototipo visual original:** `docs/prototipo-horas-sociales.html`.
 - **Repositorio:** https://github.com/leem-lecter/horassociales (rama `main`).
@@ -26,7 +27,7 @@ finalización (FBSSE-003); el profesor aprueba. El módulo se acopla después a 
 
 1. Un módulo a la vez. Antes de programar, su pre-coding va en `docs/pre-coding.md` y el usuario confirma las decisiones.
 2. Cada módulo en su rama, creada desde `main` (por ejemplo `m7-entrega`).
-3. Corre `php artisan test` después de cada cambio. Deben seguir pasando todas las pruebas (87 al cerrar el ajuste visual).
+3. Corre `php artisan test` después de cada cambio. Deben seguir pasando todas las pruebas (108 al cerrar M7, también con `php artisan test --configuration=phpunit.mysql.xml`).
 4. "Terminado" = probado por el usuario en el navegador, no solo escrito. Avisa qué pantalla revisar antes de cada commit.
 5. Al terminar: commit, `git push`, marcar el módulo en `docs/pre-coding.md` y actualizar `docs/CONTEXTO-PARA-CLAUDE.md`.
 6. Explica los pasos de uno en uno, en lenguaje sencillo: el usuario está aprendiendo.

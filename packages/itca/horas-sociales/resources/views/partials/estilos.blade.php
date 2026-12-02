@@ -20,7 +20,7 @@
 .sse h1,.sse h2,.sse h3{font-family:var(--texto);margin:0;text-wrap:balance;line-height:1.2;color:var(--tinta)}
 .sse h1{font-size:28px;font-weight:400} .sse h2{font-size:17px;font-weight:600} .sse h3{font-size:15px;font-weight:700}
 .sse p{margin:0}
-.sse a{color:var(--rojo)}
+.sse a{color:var(--rojo);text-decoration:underline}
 .sse a:hover{color:var(--rojo-oscuro)}
 .sse button,.sse input,.sse select,.sse textarea{font:inherit;color:inherit}
 .sse :focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
@@ -111,7 +111,7 @@
 
 /* Tablas, como "Consulta de notas" del portal */
 .sse .desliza{overflow-x:auto}
-.sse table{border-collapse:collapse;width:100%;font-size:13px}
+.sse table{border-collapse:collapse;border:0;width:100%;font-size:13px}
 .sse th,.sse td{text-align:left;padding:7px 9px;border:1px solid var(--linea);vertical-align:top}
 .sse th{font-size:12px;font-weight:700;color:var(--tinta);background:var(--gris-claro);white-space:nowrap}
 .sse td.num,.sse th.num{text-align:right}

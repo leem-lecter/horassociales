@@ -39,7 +39,7 @@ class HorasSocialesServiceProvider extends ServiceProvider
         }
 
         // Permiso para la pantalla de revisión del profesor.
-        // La aplicación anfitriona puede definir el suyo y este no se registra.
+        // La aplicación puede definir el suyo en su AppServiceProvider: arranca después del módulo y lo reemplaza.
         if (! Gate::has('sse-revisar')) {
             Gate::define('sse-revisar', function ($usuario) {
                 $rol = $usuario->{config('horas-sociales.campo_rol')} ?? null;

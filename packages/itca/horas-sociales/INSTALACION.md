@@ -11,7 +11,8 @@ Antes de empezar, conviene leer el [README del módulo](README.md) para saber qu
 ## 1. Requisitos
 
 - **PHP 8.3 o más nuevo**, con las extensiones que pide Laravel 13. El módulo no agrega extensiones propias.
-- **Laravel 13.** Es la versión con la que se probó (Laravel 13.17). El `composer.json` del módulo
+- **Laravel 13.** Es la versión con la que se probó (Laravel 13.17, y la instalación con esta guía en un
+  Laravel 13.45 nuevo). El `composer.json` del módulo
   también admite Laravel 12, pero **no se probó**; si se usa, hay que hacer el recorrido completo de pruebas.
 - **MySQL.** Se probó con **MySQL 8.4.3** en modo estricto. Otras versiones no se probaron.
 - **Un modelo de usuario con inicio de sesión ya funcionando.** El módulo no crea cuentas ni inicia sesión: usa el
@@ -120,13 +121,17 @@ Si en el servidor se ocupa `config:cache` o `route:cache`, volver a ejecutarlos 
 - La plantilla debe imprimir la sección que indica `SSE_SECCION` con `@yield('nombre')`.
 - Las pantallas del módulo usan además los títulos `@section('titulo')` y `@section('sse-contenido')`.
   El módulo las define; la plantilla no tiene que hacer nada con ellas (si no imprime `titulo`, simplemente no se muestra).
-- El CSS del módulo está aislado bajo la clase `.sse`, pero **el CSS global de la plantilla sí puede afectar al módulo**
-  (por ejemplo, estilos de `button`, `table` o `a`). Revisar las pantallas después de instalar.
+- El CSS del módulo está aislado bajo la clase `.sse`, pero **el CSS global de la plantilla sí puede afectar al módulo**.
+  El módulo ya fija el borde de las tablas, el subrayado de los enlaces y el aspecto de sus botones, títulos y campos;
+  otros estilos generales de la plantilla pueden notarse igual. Revisar las pantallas después de instalar.
+- **Cerrar sesión:** el módulo no tiene botón "Salir" (el que se ve en el proyecto de pruebas viene del ingreso de prueba).
+  El cierre de sesión lo pone la plantilla de la aplicación del profesor. Sin `SSE_LAYOUT`, la plantilla propia del
+  módulo no ofrece cómo salir, así que se recomienda usar la plantilla de la aplicación.
 
 **f)** Inicio de sesión. El módulo usa el middleware `['web', 'auth']` de la configuración. Las pantallas
 piden inicio de sesión a través de la aplicación del profesor. Si la aplicación no tiene una ruta llamada `login`,
-Laravel responde con error cuando un visitante sin sesión entra al módulo. Esto es comportamiento estándar de Laravel;
-no se probó con una aplicación distinta a la de pruebas.
+Laravel responde con error cuando un visitante sin sesión entra al módulo. Esto es comportamiento estándar de Laravel.
+En el ensayo de instalación, un visitante sin sesión fue enviado al `login` de la aplicación y, al entrar, regresó al módulo.
 
 ---
 
@@ -289,18 +294,23 @@ El comentario es **obligatorio** al no aprobar o devolver (máximo 500 letras en
 
 - Solo se resuelve si el proyecto está `enviado`. Si ya cambió, no se escribe nada.
 - Aprobar: `estado = aprobado`. No aprobar: `estado = rechazado` con comentario.
-- Recomendado: bloquear la fila del proyecto dentro de una transacción antes de revisar su estado.
+- **Obligatorio:** dentro de una transacción, bloquear la fila del proyecto (`lockForUpdate`) y revisar su estado
+  después del bloqueo; o escribir con la condición en el mismo `update` (`... where estado = 'enviado'`).
+  El estudiante puede regresar el proyecto a borrador en ese mismo instante ("Editar y volver a enviar"); sin esto,
+  quedaría aprobado un proyecto que el estudiante está editando.
 
 **Registro diario (`sse_registros`)**
 
+- **En toda decisión sobre un registro** (salvo la aprobación en lote, más abajo), dentro de una transacción,
+  se bloquea primero la fila del estudiante en `sse_estudiantes` (`lockForUpdate`) y después la del registro, y se revisa el estado después del bloqueo. Así lo hace
+  el módulo: el estudiante bloquea la misma fila al registrar horas y al enviar la hoja de finalización. Sin este
+  bloqueo, rechazar horas del último día justo cuando el estudiante envía la hoja deja una fecha que ya no cumple R8.
 - Solo se resuelve si el registro está `pendiente`, **o** si ya fue resuelto y se cambia la decisión.
 - **Cambiar una decisión** (por ejemplo, de `aprobado` a `rechazado`) solo se permite si la hoja de finalización del
   proyecto **no** está `enviado` ni `aprobado` (regla R13).
 - **Volver a aprobar un registro rechazado** exige revisar el máximo de **8 horas por día** (regla R2): suma las horas
   de los otros registros del estudiante en esa fecha que **no** estén `rechazado` (todos sus proyectos) y, si con este
-  registro se pasa de 8, no se aprueba.
-  Para esto, **dentro de una transacción**, se bloquea primero la fila del estudiante en `sse_estudiantes`
-  (`lockForUpdate`) y después la del registro. Así lo hace el módulo, y así no pasan dos envíos a la vez.
+  registro se pasa de 8, no se aprueba. La suma se hace con el bloqueo del estudiante ya puesto (punto anterior).
 - Aprobar en lote registros `pendiente` no necesita revisar R2, porque los pendientes ya contaban. Solo se cambian las filas
   que sigan en `pendiente` (la condición va en el mismo `update`).
 
@@ -406,6 +416,10 @@ composer remove itca/horas-sociales
 **c)** Borrar lo que quede: el repositorio `path` en el `composer.json`, `config/horas-sociales.php`, las variables
 `SSE_` del `.env`, la carpeta `packages/itca/horas-sociales` y, solo si ya no se necesitan, las fotos en
 `storage/app/private/sse-evidencias`. Si se agregaron columnas a `users` (apartado 5), se decide si se conservan.
+
+**Reinstalar después de desinstalar:** antes de volver a instalar, **mover o borrar** la carpeta
+`storage/app/private/sse-evidencias`. Las tablas nuevas empiezan otra vez en el estudiante 1 y el registro 1, y usarían
+las mismas carpetas que las fotos viejas: al eliminar un registro nuevo se borrarían fotos antiguas (ver apartado 7).
 
 ---
 
