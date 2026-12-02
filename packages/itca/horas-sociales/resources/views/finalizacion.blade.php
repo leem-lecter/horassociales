@@ -25,7 +25,7 @@
     @endphp
 
     <div>
-        <div class="cabecera"><h1>Hoja de finalización</h1><span class="codigo">FBSSE-003</span>
+        <div class="cabecera"><h1>Hoja de finalización</h1>
             <span class="pastilla {{ $estados[$estado][0] }}">{{ $estados[$estado][1] }}</span></div>
         <p class="bajada">Se llena cuando terminas tu servicio social en la institución. Las fechas deben ser las mismas que aparecen en tu proyecto y en tu registro diario.</p>
     </div>

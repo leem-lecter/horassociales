@@ -13,7 +13,6 @@ use Itca\HorasSociales\Models\Evidencia;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
-use Itca\HorasSociales\Support\HojaFila;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -373,12 +372,13 @@ class RegistroDiarioTest extends TestCase
             ->assertSee('Nuevo registro')
             ->assertSee('Digitación del inventario de la biblioteca')
             ->assertDontSee('Campaña de limpieza en la zona verde')
-            ->assertSee('H1 · 1');
+            ->assertDontSee('Hoja · fila');
 
         $this->actingAs($this->usuario)->get(route('sse.registro', ['pestana' => 'ambiental']))
             ->assertOk()
             ->assertSee('Campaña de limpieza en la zona verde')
-            ->assertSee('que pide tu carrera');
+            ->assertSee('que pide tu carrera')
+            ->assertDontSee('Hoja · fila');
     }
 
     public function test_la_pantalla_lista_los_dias_no_habiles(): void
@@ -404,24 +404,6 @@ class RegistroDiarioTest extends TestCase
         // M6: el profesor va a su pantalla de Revisión.
         $this->actingAs($this->crearUsuario('coordinador', 'profesor'))->get(route('sse.registro'))
             ->assertRedirect(route('sse.revision'));
-    }
-
-    /* ---------- Hoja · fila ---------- */
-
-    public function test_hoja_fila_salta_los_rechazados_y_cambia_de_hoja_cada_20(): void
-    {
-        $registros = collect(range(1, 22))->map(fn ($i) => (new Registro)->forceFill([
-            'id' => $i,
-            'estado' => $i === 3 ? Registro::RECHAZADO : Registro::APROBADO,
-        ]));
-
-        $filas = HojaFila::para($registros, 20);
-
-        $this->assertSame('H1 · 1', $filas[1]);
-        $this->assertNull($filas[3]);
-        $this->assertSame('H1 · 3', $filas[4]);
-        $this->assertSame('H1 · 20', $filas[21]);
-        $this->assertSame('H2 · 1', $filas[22]);
     }
 
     /* ---------- Ayudas ---------- */

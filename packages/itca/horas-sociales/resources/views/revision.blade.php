@@ -33,7 +33,6 @@
         <header>
             <h2>Proyectos de trabajo por aprobar</h2>
             <span class="pastilla {{ $proyectos->isNotEmpty() ? 'aviso' : '' }}">{{ $proyectos->count() }}</span>
-            <span class="codigo">FBSSE-001</span>
         </header>
         @forelse ($proyectos as $p)
             <div class="fila revision-item">
@@ -57,7 +56,6 @@
             <h2>Horas por revisar</h2>
             <span class="pastilla {{ $registros->isNotEmpty() ? 'aviso' : '' }}">{{ $registros->count() }}</span>
             @if ($horasPendientes)<span class="gris">{{ $horasPendientes }} h en total</span>@endif
-            <span class="codigo">FBSSE-002</span>
         </header>
         @if ($registros->isNotEmpty())
             <form id="form-lote" method="POST" action="{{ route('sse.revision.registros') }}" class="fila sep-abajo"
@@ -113,7 +111,6 @@
         <header>
             <h2>Hojas de finalización por revisar</h2>
             <span class="pastilla {{ $finalizaciones->isNotEmpty() ? 'aviso' : '' }}">{{ $finalizaciones->count() }}</span>
-            <span class="codigo">FBSSE-003</span>
         </header>
         @forelse ($finalizaciones as $f)
             @php

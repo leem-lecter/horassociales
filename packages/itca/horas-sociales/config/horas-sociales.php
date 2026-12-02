@@ -52,7 +52,6 @@ return [
     'porcentaje_ambiental' => 20,   // regla 21
     'max_horas_por_dia' => 8,       // regla 16
     'plazo_entrega_meses' => 6,     // regla 18
-    'filas_por_hoja' => 20,         // renglones de la hoja FBSSE-002 en papel
 
     // "Hoy" se calcula en esta zona horaria, aunque la aplicación esté en UTC (R4).
     'zona_horaria' => env('SSE_ZONA_HORARIA', 'America/El_Salvador'),

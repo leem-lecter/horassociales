@@ -53,7 +53,6 @@
     <section class="hoja">
         <header><h2>Proyecto de trabajo</h2>
             @if ($proyecto)<span class="pastilla {{ $estados[$proyecto->estado][0] }}">{{ $estados[$proyecto->estado][1] }}</span>@endif
-            <span class="codigo">FBSSE-001</span>
         </header>
         @if ($proyecto)
             <p><b>{{ $proyecto->institucion }}</b></p>

@@ -19,11 +19,11 @@
         $ayudaFotos = "Obligatorias en medio ambiente. Hasta {$maxFotos} fotos; se achican solas antes de enviarlas.";
         $o = ['dis' => ! $activo, 'req' => true];
         $tipos = ['general' => 'Servicio social general', 'ambiental' => 'Cuido y conservación del medio ambiente'];
-        $columnas = $esAmbiental ? 6 : 5;
+        $columnas = $esAmbiental ? 5 : 4;
     @endphp
 
     <div>
-        <div class="cabecera"><h1>Registro diario</h1><span class="codigo">FBSSE-002</span></div>
+        <div class="cabecera"><h1>Registro diario</h1></div>
         <p class="bajada">Anota cada día que hagas servicio social. El coordinador revisa lo que envías y decide si las horas quedan aprobadas.</p>
     </div>
 
@@ -91,7 +91,6 @@
                 <table>
                     <thead>
                         <tr>
-                            <th title="Hoja y renglón donde va este registro en el formulario en papel">Hoja · fila</th>
                             <th>Fecha</th>
                             <th>Actividad desarrollada</th>
                             <th class="num">Horas</th>
@@ -102,7 +101,6 @@
                     <tbody>
                     @forelse ($registros as $r)
                         <tr>
-                            <td class="num gris sin-corte">{{ $hojaFila[$r->id] ?? '—' }}</td>
                             <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                             <td>{{ $r->actividad }}
                                 @if ($r->comentario_coordinador)
@@ -138,11 +136,10 @@
                     @endforelse
                     </tbody>
                     <tfoot>
-                        <tr><td colspan="3">Total de horas (sin las no aprobadas)</td><td class="num">{{ $total }}</td><td colspan="{{ $columnas - 4 }}"></td></tr>
+                        <tr><td colspan="2">Total de horas (sin las no aprobadas)</td><td class="num">{{ $total }}</td><td colspan="{{ $columnas - 3 }}"></td></tr>
                     </tfoot>
                 </table>
             </div>
-            <p class="gris sep-arriba texto-chico">«Hoja · fila» te dice en qué hoja y renglón del formulario en papel va cada registro ({{ config('horas-sociales.filas_por_hoja') }} renglones por hoja, en orden de fecha). Si registras tarde un día anterior, las filas siguientes se corren una.</p>
         </section>
     </div>
 

@@ -11,7 +11,6 @@ use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Support\Fechas;
-use Itca\HorasSociales\Support\HojaFila;
 use Itca\HorasSociales\Support\Resumen;
 
 /**
@@ -86,7 +85,6 @@ class RevisionController extends Controller
             'otrosProyectos' => max(0, $estudiante->proyectos()->count() - 1),
             'pestana' => $pestana,
             'registros' => $registros,
-            'hojaFila' => HojaFila::para($registros),
             'cerrado' => (bool) $proyecto?->registroCerrado(),
             'pendientesProyecto' => $proyecto ? (self::horasPendientes([$proyecto->id])[$proyecto->id] ?? 0) : 0,
             'ultimo' => $proyecto?->ultimoDiaRegistrado(),

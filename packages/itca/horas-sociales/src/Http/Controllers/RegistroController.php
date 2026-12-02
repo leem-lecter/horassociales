@@ -15,7 +15,6 @@ use Itca\HorasSociales\Models\PeriodoNoHabil;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Support\Fechas;
-use Itca\HorasSociales\Support\HojaFila;
 use Itca\HorasSociales\Support\Resumen;
 
 /**
@@ -53,7 +52,6 @@ class RegistroController extends Controller
             'cerrado' => $cerrado,
             'pestana' => $pestana,
             'registros' => $registros,
-            'hojaFila' => HojaFila::para($registros),
             'resumen' => Resumen::de($estudiante),
             'hoy' => $hoy,
             'inicio' => $inicio,
