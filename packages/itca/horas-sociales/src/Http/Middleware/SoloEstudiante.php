@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * Pantallas del estudiante (Mi avance, Proyecto, Registro, Finalización).
- * El profesor no tiene perfil de estudiante: se le manda a su pantalla de Revisión.
+ * El profesor no tiene perfil de estudiante: si la vista del profesor está encendida, va a Revisión.
  */
 class SoloEstudiante
 {

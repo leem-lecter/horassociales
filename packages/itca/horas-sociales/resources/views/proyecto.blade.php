@@ -191,6 +191,8 @@
                 {{-- formnovalidate: el borrador se puede guardar a medias --}}
                 <button type="submit" name="accion" value="borrador" class="boton suave" formnovalidate>Guardar borrador</button>
                 <button type="submit" name="accion" value="enviar" class="boton">Enviar al coordinador</button>
+            @elseif ($hojaEnviada)
+                <span class="gris">{{ \Itca\HorasSociales\Http\Controllers\ProyectoController::MENSAJE_HOJA_ENVIADA }}</span>
             @else
                 <form method="POST" action="{{ route('sse.proyecto.reabrir') }}"
                       @if ($estado === 'aprobado') onsubmit="return confirm('Tu proyecto ya está aprobado. Si lo editas, no podrás registrar horas hasta que el coordinador lo apruebe otra vez. ¿Continuar?')" @endif>

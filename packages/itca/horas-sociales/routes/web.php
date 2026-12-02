@@ -8,8 +8,8 @@ use Itca\HorasSociales\Http\Controllers\PanelController;
 | Rutas del módulo. Cada pantalla tiene su archivo:
 |   routes/registro.php  -> registro diario (M4)
 |   routes/proyecto.php  -> proyecto, finalización y reglas (M3 y M5)
-|   routes/revision.php  -> vista del profesor (M6)
-| 'sse.estudiante' manda al profesor a Revisión desde las pantallas del estudiante.
+|   routes/revision.php  -> vista del profesor (M6), solo con 'vista_profesor'
+| 'sse.estudiante' manda al profesor a Revisión (si está encendida) desde las pantallas del estudiante.
 */
 
 $prefijo = config('horas-sociales.prefijo');
@@ -31,5 +31,9 @@ Route::middleware(config('horas-sociales.middleware'))
 
         require __DIR__.'/registro.php';
         require __DIR__.'/proyecto.php';
-        require __DIR__.'/revision.php';
+
+        // Apagada, las rutas sse.revision* no existen (404).
+        if (config('horas-sociales.vista_profesor')) {
+            require __DIR__.'/revision.php';
+        }
     });

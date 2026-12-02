@@ -24,7 +24,7 @@ class HorasSocialesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Pantallas del estudiante: el profesor va a Revisión (M6).
+        // Pantallas del estudiante: con 'vista_profesor' encendida, el profesor va a Revisión (M6).
         $this->app['router']->aliasMiddleware('sse.estudiante', SoloEstudiante::class);
 
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

@@ -34,6 +34,15 @@ return [
     'roles_profesor' => ['profesor', 'coordinador', 'admin'],
 
     /*
+    | Vista del profesor (pantallas "Revisión de horas" del módulo)
+    | Apagada por defecto: el profesor aprueba desde su propia aplicación, que
+    | entonces debe guardar las aprobaciones en las tablas sse_ (ver la guía).
+    | Con true el módulo agrega sus rutas de revisión.
+    | El permiso "sse-revisar" funciona igual en los dos casos.
+    */
+    'vista_profesor' => (bool) env('SSE_VISTA_PROFESOR', false),
+
+    /*
     | Reglas del Servicio Social Estudiantil
     */
     'metas' => [

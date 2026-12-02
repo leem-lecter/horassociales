@@ -6,8 +6,13 @@
 @php
     $esProfesor = \Illuminate\Support\Facades\Gate::allows('sse-revisar');
     // [ruta, título, código]. Las que aún no existen se muestran como pendientes.
+    // La vista del profesor se puede apagar: entonces su opción no se muestra.
+    $enlacesProfesor = [['sse.reglas', 'Reglas', 'Reglas del SSE']];
+    if (\Illuminate\Support\Facades\Route::has('sse.revision')) {
+        array_unshift($enlacesProfesor, ['sse.revision', 'Revisión de horas', 'Vista del profesor']);
+    }
     $enlaces = $esProfesor
-        ? [['sse.revision', 'Revisión de horas', 'Vista del profesor'], ['sse.reglas', 'Reglas', 'Reglas del SSE']]
+        ? $enlacesProfesor
         : [
             ['sse.panel', 'Mi avance', 'Resumen'],
             ['sse.proyecto', 'Proyecto de trabajo', 'FBSSE-001'],

@@ -82,7 +82,12 @@ class RegistroController extends Controller
         try {
             DB::transaction(function () use ($estudiante, $proyecto, $datos, $fotos, $disco, &$carpeta) {
                 // Bloquea al estudiante mientras suma: dos envíos seguidos no pasan juntos el límite.
-                Estudiante::whereKey($estudiante->id)->lockForUpdate()->first();
+                $estudiante->bloquear();
+
+                // R1 otra vez, ya con el bloqueo: el proyecto pudo reabrirse en este instante.
+                if (! $proyecto->refresh()->permiteRegistrarHoras()) {
+                    throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
+                }
 
                 // R13 otra vez, ya con el bloqueo: la hoja de finalización pudo enviarse en este instante.
                 if ($proyecto->registroCerrado()) {

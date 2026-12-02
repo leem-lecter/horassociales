@@ -48,7 +48,7 @@ php artisan config:clear # si un cambio en .env no se nota
 ```
 
 Cuentas de prueba (contraseña `demo1234`): estudiantes `251234`, `250042`, `249876`; profesor `coordinador`.
-`.env` necesita `SSE_LOGIN_PRUEBA=true`.
+`.env` necesita `SSE_LOGIN_PRUEBA=true` y `SSE_VISTA_PROFESOR=true` (sin la segunda no existen las pantallas de revisión).
 
 Si falla `HorasSocialesServiceProvider.php: Failed to open stream`: `rm -rf vendor/itca/horas-sociales` y
 `composer update itca/horas-sociales`. Si `composer update` cambia `composer.lock` solo por el nombre de la rama:

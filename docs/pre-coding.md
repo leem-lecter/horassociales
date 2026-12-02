@@ -481,6 +481,151 @@ No cambian: controladores, requests, modelos, rutas, migraciones, `name=` de los
 | D6 | Modo oscuro | Mantenerlo y probarlo en cada paso; quitar la definición duplicada (`prefers-color-scheme` y `data-theme`) solo si el usuario no usará `data-theme` | Por confirmar |
 | D7 | Cambios visuales concretos | Los da el usuario; con ellos se ajusta el orden y se confirma el paso 1 | Pendiente |
 
+## Pre-coding de M7 · Pruebas finales y entrega
+
+M7 comprueba que el módulo funciona con MySQL, lo deja listo para instalarse en la aplicación del profesor y escribe la documentación. No cambia reglas, nombres de rutas, campos ni migraciones. Los únicos cambios de código son los que se confirmen en la tabla de decisiones. Rama `m7-entrega`, creada desde `main` (la rama `ajuste-visual` ya está unida y subida; comprobado el 28 nov).
+
+### 1. Qué se prueba con MySQL
+
+Las 87 pruebas corren hoy en SQLite, que es más permisivo que MySQL. En esta computadora hay MySQL 8.4.3 (Laragon) y MariaDB 10.4.32 (XAMPP). Se usan dos bases separadas, porque las pruebas automáticas **borran** la base que usan: `sse_pruebas` (pruebas automáticas) y `sse_host` (navegador).
+
+| Qué | Por qué puede fallar en MySQL | Cómo se comprueba |
+| --- | --- | --- |
+| Migraciones | Límites de índices y nombres, llaves foráneas | `migrate`, `migrate:rollback`, `migrate` otra vez |
+| Datos de prueba y `sse:periodos` | Fechas y datos repetidos | Correr cada uno dos veces: sin errores y con los mismos conteos |
+| Las 87 pruebas | Tipos distintos (`SUM` devuelve texto), agrupaciones estrictas (`Resumen`, totales de la revisión) | `php artisan test` apuntando a `sse_pruebas` |
+| Textos largos | SQLite ignora el tamaño de las columnas; MySQL lo rechaza con error 500 | Comparar cada `max:` de los Requests con el tamaño de su columna y probar el máximo en el navegador |
+| Tildes, ñ y búsqueda | La búsqueda con `like` se comporta distinto según la colación | Guardar "La Unión" y nombres con ñ; buscar con y sin tilde |
+| Doble envío (R2) | `lockForUpdate` solo bloquea de verdad en MySQL | Dos envíos al mismo tiempo no pasan de 8 h en un día |
+| Fecha de hoy (R4) | La zona horaria de MySQL puede no ser la de la app | Registrar hoy y mañana |
+
+**Recorrido en el navegador:** con 250042 el proyecto está enviado; el coordinador lo aprueba; el estudiante registra horas generales y ambientales con fotos; el coordinador aprueba, no aprueba y aprueba en lote; con 249876 se envía la hoja de finalización, se devuelve, se corrige y se aprueba. Se repite en celular (unos 380 px) lo que hace el estudiante.
+
+Si algo falla en MySQL, se anota aquí y se avisa antes de corregirlo. Si hace falta cambiar una columna, va en una migración nueva.
+
+### 2. Qué lleva la guía de instalación
+
+Archivo `packages/itca/horas-sociales/INSTALACION.md`, dentro del paquete para que viaje con él. Está escrita para el profesor o alguien que no hizo el proyecto.
+
+1. **Requisitos:** PHP 8.3+ y sus extensiones, Laravel 13 (el paquete admite 12, pero no se ha probado), MySQL, y un modelo de usuario con inicio de sesión ya funcionando.
+2. **Antes de empezar:** respaldar la base de datos.
+3. **Copiar e instalar:** la carpeta, el repositorio `path` en `composer.json` y `composer require`.
+4. **Configurar:** publicar el config y tabla con cada opción y su variable de `.env` (carnet, rol, roles de profesor, modelo de usuario, plantilla y sección, prefijo, zona horaria, disco de fotos, vista del profesor).
+5. **Qué hacer si no hay columna de carnet o de rol**, y cómo definir el permiso `sse-revisar` propio.
+6. **Base de datos:** `migrate` y `sse:periodos` (una vez al año), y cómo agregar un periodo no hábil manual.
+7. **Fotos:** disco privado (sin `storage:link`), límites de PHP e incluir `storage/app/private` en los respaldos.
+8. **Lo que NO se hace en producción:** `SSE_LOGIN_PRUEBA` y los datos de prueba (crean cuentas con contraseña conocida).
+9. **Conexión con la aplicación del profesor:** el contrato de datos del punto 5.
+10. **Comprobar que quedó bien:** lista corta de pantallas y resultado esperado.
+11. **Problemas comunes, actualizar y desinstalar.**
+
+### 3. Qué lleva cada README
+
+| Archivo | Para quién | Contenido |
+| --- | --- | --- |
+| `README.md` (raíz) | Quien abre el repositorio | Qué es, pantallas, reglas, cómo levantar el proyecto de pruebas (SQLite o MySQL), cuentas de prueba, cómo correr las pruebas y enlaces. Se quita todo el reparto "Persona A / Persona B" y el flujo de equipo |
+| `packages/itca/horas-sociales/README.md` | Quien recibe el módulo | Qué hace, requisitos, estructura, tablas, estados, reglas R1 a R13, qué queda en papel, limitaciones conocidas y enlace a `INSTALACION.md` |
+
+### 4. Cómo se apaga la vista de revisión (M6)
+
+Se agrega una opción al config del módulo: `vista_profesor`, con la variable `SSE_VISTA_PROFESOR`.
+
+| | Encendida (pruebas) | Apagada (instalado) |
+| --- | --- | --- |
+| Rutas `sse.revision*` | Como hoy | No se registran (404) |
+| Profesor que entra al módulo | Va a Revisión | Ve un aviso sin enlace: la revisión se hace en su aplicación |
+| Menú del profesor | Revisión y Reglas | Solo Reglas |
+| Permiso `sse-revisar` y fotos | Como hoy | Se quedan: el profesor puede abrir las fotos y ver Reglas |
+| Estudiante | Como hoy | Sin cambios |
+
+**No basta con quitar las rutas:** `sin-perfil.blade.php` enlaza a `sse.revision` y el profesor vería un error 500. También `marco.blade.php` mostraría "Revisión de horas · pendiente". Hay que cambiar esas dos vistas. Se agregan pruebas con la opción apagada; las 87 actuales corren con ella encendida (`phpunit.xml`, `.env` y `.env.example`).
+
+### 5. Cómo la aplicación del profesor lee y aprueba
+
+Con la vista apagada, **su aplicación tiene que escribir las aprobaciones**. Si no, ningún proyecto pasa a `aprobado` y R1 impide registrar horas. Mientras no esté adaptada, se puede dejar la vista encendida.
+
+La propuesta es que comparta la misma base de datos: lee las tablas `sse_` (o usa los modelos del paquete) y al resolver escribe `estado`, `comentario_coordinador`, `resuelto_at` y `resuelto_por`. La guía incluye las condiciones que hoy cuida nuestra vista y que su aplicación tendría que respetar:
+
+| Qué resuelve | Estados que escribe | Condiciones |
+| --- | --- | --- |
+| Proyecto `enviado` | `aprobado`, `rechazado` | Comentario si no aprueba |
+| Registro `pendiente` | `aprobado`, `rechazado` | Comentario si no aprueba. Cambiar una decisión solo si el registro diario no está cerrado (R13). Al volver a aprobar uno rechazado, revisar R2 |
+| Finalización `enviado` | `aprobado`, `rechazado` | Sin horas pendientes y con la fecha igual al último día con horas (R8). Comentario si la devuelve |
+
+### Resultados con MySQL
+
+**Paso 1 (28 nov), MySQL 8.4.3 de Laragon en modo estricto:** `migrate`, `migrate:rollback` y `migrate` sin errores. El seeder y `sse:periodos`, corridos dos veces cada uno, dejan los mismos conteos (4 usuarios, 3 estudiantes, 3 proyectos, 6 objetivos, 9 horarios, 51 registros, 393 horas y 42 periodos). Las tildes se guardan bien. Las 87 pruebas pasan en MySQL (`php artisan test --configuration=phpunit.mysql.xml`) y en SQLite.
+
+**Paso 2 (28 nov):** se probó con scripts temporales, fuera del proyecto. No hubo que cambiar código ni migraciones.
+
+| Prueba | Resultado en MySQL |
+| --- | --- |
+| Textos con el máximo de letras (con ñ, tildes y emoji) | Proyecto, registro, comentario del profesor y finalización se guardan. Un nombre de foto de más de 255 letras se recorta sin error |
+| Una letra de más (proyecto) | Muestra el mensaje junto al campo, sin error 500. En los demás formularios se comparó cada `max:` con su columna y coinciden |
+| Fechas raras en un borrador | Ninguna da error 500 |
+| Búsqueda del profesor | No distingue mayúsculas, tildes ni ñ: `nunez` encuentra a "José Núñez", y `peña` encuentra "Peña" y "Pena". Se deja así |
+| Doble envío (R2) | 3 rondas de 8 envíos simultáneos de 5 h: en cada una se guardó 1 y R2 rechazó 7. Con el estudiante bloqueado por otra transacción, el envío espera |
+| Fecha de hoy (R4) | Se calcula en PHP con la hora de El Salvador; hoy se acepta y la prueba de las 7:00 p. m. pasa en MySQL |
+
+**Para la guía:** la columna `sse_estudiantes.carnet` admite 20 letras. Si el usuario de la aplicación del profesor tiene un carnet más largo, MySQL responde con error 500 (SQLite no lo notaba). Los carnets de prueba tienen 6 cifras; la guía lo pondrá como requisito.
+
+El `.env` local quedó apuntando a `sse_host` (la copia anterior está en `.env.backup`). `php artisan test` sigue usando SQLite en memoria y no toca esa base.
+
+**Paso 3 (28 nov):** se agregó `vista_profesor` (`SSE_VISTA_PROFESOR`), apagada por defecto, como describe el punto 4. `VistaProfesorApagadaTest` suma 9 pruebas (96 en total, en SQLite y MySQL): valor por defecto, rutas, aviso y menú del profesor, pantallas del estudiante y fotos de evidencia. **Para la guía:** si la aplicación usa `config:cache` o `route:cache`, hay que regenerarlas al cambiar la variable.
+
+**Paso 4 (28 nov):** D5: `DatosDePruebaSeeder` se detiene sin `SSE_LOGIN_PRUEBA=true`, antes de escribir nada. D6: con la hoja de finalización enviada o aprobada el proyecto no se reabre.
+
+**D9 (confirmada el 28 nov, tras la revisión de D6):** cerrar los otros caminos que permitían saltarse D6. Guardar el proyecto, la hoja y el registro diario leen y revisan los datos **después** de bloquear al estudiante (`Estudiante::bloquear()`): el proyecto no se guarda con la hoja enviada, y ni la hoja ni un registro entran si el proyecto dejó de estar aprobado. Al reabrir se bloquea además la fila del proyecto, para no borrar un rechazo del profesor. `ProteccionesEntregaTest` suma 12 casos (108 en total, en SQLite y MySQL), y en MySQL se probó con dos conexiones: guardar proyecto, hoja, registro y reabrir esperan el bloqueo y rechazan con su mensaje.
+
+**Limitación conocida:** eliminar un registro (`RegistroController::borrar`) revisa R13 sin bloquear al estudiante. Si la hoja se envía justo en ese instante, podría borrarse el último día y la fecha de la hoja dejaría de coincidir (R8); el profesor no podría aprobarla y tendría que devolverla.
+
+**Paso 5 (28 nov):** recorrido completo en el navegador sobre MySQL, hecho por el usuario desde datos recién generados. Se comprobó además en la base lo que quedó guardado.
+
+| Pantalla | Probado |
+| --- | --- |
+| Proyecto | Aviso de día no hábil, enviar, aprobar, reabrir un aprobado y volver a aprobar |
+| Registro diario | Fechas anteriores al inicio y futuras, límite de 8 h, medio ambiente sin y con foto, eliminar |
+| Aprobaciones | No aprobar con comentario obligatorio, aprobar en lote, 403 para el estudiante, R2 al cambiar una decisión |
+| Finalización | R8, enviar con horas en revisión, cierre del registro y del proyecto, devolver, corregir y aprobar (288 de 300 h) |
+| Celular (simulado a 380 px) | Pantallas del estudiante y un registro con foto |
+
+El usuario no reportó fallos y `storage/logs` no tiene errores de la aplicación de ese día. En el recorrido, el proyecto de prueba de 250042 trae la fecha de inicio en el futuro: hay que cambiarla antes de registrar horas (es un dato del seeder, no un fallo).
+
+**Para la guía (fotos):** las carpetas de fotos se nombran con los números de estudiante y de registro, y al eliminar un registro se borra su carpeta completa. Si la base se reinicia, o dos bases comparten el mismo disco, un registro nuevo puede repetir esos números y su borrado eliminaría fotos de la otra. Pasó en el proyecto de pruebas (SQLite y MySQL comparten `storage/app/private`) y la foto se restauró desde una copia. La guía debe decir: una sola base por disco de fotos, y respaldar o restaurar base y fotos juntas.
+
+**Paso 6 (28 nov):** se escribieron `packages/itca/horas-sociales/INSTALACION.md` (los 11 apartados del punto 2) y los dos README; el principal ya no trae el reparto entre dos personas. Probado en MySQL (`sse_pruebas`): el seeder y el periodo manual de la guía funcionan en Git Bash y PowerShell, y `migrate:reset --path=packages/itca/horas-sociales/database/migrations` quita solo las 8 tablas del módulo (las demás y sus usuarios quedan) y permite reinstalar. **Falta comprobar en el paso 7:** la instalación completa desde cero, que un `Gate sse-revisar` definido por la aplicación se imponga al del módulo, la plantilla ajena y la desinstalación.
+
+### Orden de trabajo
+
+Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.
+
+1. Preparar MySQL, correr migraciones, datos de prueba y las 87 pruebas.
+2. Revisar textos largos, búsqueda y doble envío; corregir lo que aparezca.
+3. Opción para apagar la vista del profesor, con sus pruebas.
+4. Otros cambios confirmados en la tabla de decisiones.
+5. Recorrido completo en el navegador, en computadora y celular, sobre MySQL.
+6. `INSTALACION.md` y los dos README.
+7. Ensayo de instalación siguiendo la guía en un Laravel nuevo, fuera de este repositorio.
+8. Actualizar `CONTEXTO-PARA-CLAUDE.md`, marcar M7 y unir a `main`.
+
+**Terminado cuando:** las pruebas pasan en SQLite y en MySQL, el recorrido completo funciona sobre MySQL en computadora y celular, y la guía permite instalar el módulo en un Laravel limpio sin pasos que no estén escritos.
+
+### Decisiones de M7
+
+Confirmadas por el usuario el 28 de noviembre de 2026, todas con la opción recomendada.
+
+
+| # | Decisión | Recomendación | Estado |
+| --- | --- | --- | --- |
+| D1 | Con qué base se prueba | MySQL 8.4.3 de Laragon, porque el profesor usa MySQL (conviene preguntarle su versión) | Confirmada |
+| D2 | Cómo correr las pruebas en MySQL | Un archivo nuevo `phpunit.mysql.xml` contra `sse_pruebas`; `phpunit.xml` sigue en SQLite | Confirmada |
+| D3 | Apagar la vista del profesor | La opción del punto 4, **apagada por defecto** para que al instalar no se publique sin querer | Confirmada |
+| D4 | Conexión con la aplicación del profesor | Misma base de datos y contrato escrito en la guía, sin programar API ni exportación | Confirmada |
+| D5 | Proteger los datos de prueba | Que `DatosDePruebaSeeder` se niegue a correr sin `SSE_LOGIN_PRUEBA=true` | Confirmada |
+| D6 | Hueco conocido de M5: "Editar y volver a enviar" del proyecto funciona con la hoja de finalización enviada | Corregirlo en M7 con un control en `ProyectoController::reabrir` y su prueba (toca lógica: bloquearlo con la hoja enviada o aprobada) | Confirmada |
+| D7 | Dónde va la guía | `INSTALACION.md` aparte, dentro del paquete | Confirmada |
+| D8 | Cómo se prueba la guía | Ensayo en un Laravel 13 nuevo; si se puede, que además la siga un compañero | Confirmada |
+
 ## Módulos de desarrollo
 
 Ocho módulos más un ajuste visual extra (MV, entre M6 y M7), en este orden porque cada uno usa lo del anterior. Cada módulo se hace en un chat nuevo y se marca aquí al terminar. "Terminado" significa que lo probaste en tu navegador, no solo que el código existe.
