@@ -5,7 +5,7 @@ namespace Itca\HorasSociales\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
+use Itca\HorasSociales\Support\VistaProfesor;
 
 /**
  * Pantallas del estudiante (Mi avance, Proyecto, Registro, Finalización).
@@ -15,7 +15,7 @@ class SoloEstudiante
 {
     public function handle(Request $request, Closure $next)
     {
-        if (Gate::allows('sse-revisar') && Route::has('sse.revision')) {
+        if (Gate::allows('sse-revisar') && VistaProfesor::encendida()) {
             return redirect()->route('sse.revision');
         }
 

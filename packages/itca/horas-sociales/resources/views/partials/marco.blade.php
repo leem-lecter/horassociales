@@ -8,7 +8,7 @@
     // [ruta, título, código]. Las que aún no existen se muestran como pendientes.
     // La vista del profesor se puede apagar: entonces su opción no se muestra.
     $enlacesProfesor = [['sse.reglas', 'Reglas', 'Reglas del SSE']];
-    if (\Illuminate\Support\Facades\Route::has('sse.revision')) {
+    if (\Itca\HorasSociales\Support\VistaProfesor::encendida()) {
         array_unshift($enlacesProfesor, ['sse.revision', 'Revisión de horas', 'Vista del profesor']);
     }
     $enlaces = $esProfesor

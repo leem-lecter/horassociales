@@ -80,54 +80,14 @@ class RegistroController extends Controller
         $carpeta = null;
 
         try {
-            DB::transaction(function () use ($estudiante, $proyecto, $datos, $fotos, $disco, &$carpeta) {
+            DB::transaction(function () use ($estudiante, $proyecto, $datos, $fotos, &$carpeta) {
                 // Bloquea al estudiante mientras suma: dos envíos seguidos no pasan juntos el límite.
                 $estudiante->bloquear();
+                $this->revisarReglas($estudiante, $proyecto, $datos);
 
-                // R1 otra vez, ya con el bloqueo: el proyecto pudo reabrirse en este instante.
-                if (! $proyecto->refresh()->permiteRegistrarHoras()) {
-                    throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
-                }
-
-                // R13 otra vez, ya con el bloqueo: la hoja de finalización pudo enviarse en este instante.
-                if ($proyecto->registroCerrado()) {
-                    throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R13]);
-                }
-
-                // R2: máximo 8 horas por día, entre todos sus proyectos y sin contar los rechazados.
-                $max = (int) config('horas-sociales.max_horas_por_dia');
-                $ya = (int) Registro::where('estudiante_id', $estudiante->id)
-                    ->whereDate('fecha', $datos['fecha'])
-                    ->vigentes()
-                    ->sum('horas');
-
-                if ($ya + (int) $datos['horas'] > $max) {
-                    throw ValidationException::withMessages(['horas' => self::mensajeR2($datos['fecha'], $ya, $max)]);
-                }
-
-                $registro = $proyecto->registros()->create([
-                    'estudiante_id' => $estudiante->id,
-                    'fecha' => $datos['fecha'],
-                    'actividad' => $datos['actividad'],
-                    'horas' => (int) $datos['horas'],
-                    'tipo' => $datos['tipo'],
-                    'estado' => Registro::PENDIENTE,
-                ]);
-
-                // R7: fotos de evidencia, en el disco privado.
+                $registro = $this->crearRegistro($estudiante, $proyecto, $datos);
                 $carpeta = $registro->carpetaEvidencias();
-                foreach ($fotos as $foto) {
-                    $ruta = $foto->store($carpeta, ['disk' => config('horas-sociales.disco_evidencias')]);
-                    if (! $ruta) {
-                        // Sin espacio o sin permiso de escritura: se deshace todo el registro.
-                        throw new \RuntimeException("No se pudo guardar la foto en {$carpeta}.");
-                    }
-                    $registro->evidencias()->create([
-                        'ruta' => $ruta,
-                        'nombre_original' => mb_substr($foto->getClientOriginalName(), 0, 255),
-                        'bytes' => (int) $foto->getSize(),
-                    ]);
-                }
+                $this->guardarFotos($registro, $fotos, $carpeta);
             });
         } catch (\Throwable $e) {
             // Si algo falló después de guardar fotos, no quedan archivos sueltos.
@@ -137,11 +97,69 @@ class RegistroController extends Controller
             throw $e;
         }
 
-        $n = count($fotos);
+        return redirect()->route('sse.registro', ['pestana' => $datos['tipo']])
+            ->with('sse_aviso', self::avisoEnviado(count($fotos)));
+    }
 
-        return redirect()->route('sse.registro', ['pestana' => $datos['tipo']])->with('sse_aviso', $n
-            ? 'Registro enviado a revisión con '.$n.($n === 1 ? ' foto.' : ' fotos.')
-            : 'Registro enviado a revisión.');
+    /** R1, R13 y R2 revisados de nuevo ya con el estudiante bloqueado. */
+    private function revisarReglas(Estudiante $estudiante, Proyecto $proyecto, array $datos): void
+    {
+        // R1: el proyecto pudo reabrirse en este instante.
+        if (! $proyecto->refresh()->permiteRegistrarHoras()) {
+            throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
+        }
+
+        // R13: la hoja de finalización pudo enviarse en este instante.
+        if ($proyecto->registroCerrado()) {
+            throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R13]);
+        }
+
+        // R2: máximo 8 horas por día, entre todos sus proyectos y sin contar los rechazados.
+        $max = (int) config('horas-sociales.max_horas_por_dia');
+        $ya = (int) Registro::where('estudiante_id', $estudiante->id)
+            ->whereDate('fecha', $datos['fecha'])
+            ->vigentes()
+            ->sum('horas');
+
+        if ($ya + (int) $datos['horas'] > $max) {
+            throw ValidationException::withMessages(['horas' => self::mensajeR2($datos['fecha'], $ya, $max)]);
+        }
+    }
+
+    private function crearRegistro(Estudiante $estudiante, Proyecto $proyecto, array $datos): Registro
+    {
+        return $proyecto->registros()->create([
+            'estudiante_id' => $estudiante->id,
+            'fecha' => $datos['fecha'],
+            'actividad' => $datos['actividad'],
+            'horas' => (int) $datos['horas'],
+            'tipo' => $datos['tipo'],
+            'estado' => Registro::PENDIENTE,
+        ]);
+    }
+
+    /** R7: fotos de evidencia, en el disco privado. */
+    private function guardarFotos(Registro $registro, array $fotos, string $carpeta): void
+    {
+        foreach ($fotos as $foto) {
+            $ruta = $foto->store($carpeta, ['disk' => config('horas-sociales.disco_evidencias')]);
+            if (! $ruta) {
+                // Sin espacio o sin permiso de escritura: se deshace todo el registro.
+                throw new \RuntimeException("No se pudo guardar la foto en {$carpeta}.");
+            }
+            $registro->evidencias()->create([
+                'ruta' => $ruta,
+                'nombre_original' => mb_substr($foto->getClientOriginalName(), 0, 255),
+                'bytes' => (int) $foto->getSize(),
+            ]);
+        }
+    }
+
+    private static function avisoEnviado(int $fotos): string
+    {
+        return $fotos
+            ? 'Registro enviado a revisión con '.$fotos.($fotos === 1 ? ' foto.' : ' fotos.')
+            : 'Registro enviado a revisión.';
     }
 
     /** Borra un registro propio que no esté aprobado, con sus fotos (R11). */
