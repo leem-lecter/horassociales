@@ -593,6 +593,8 @@ El usuario no reportó fallos y `storage/logs` no tiene errores de la aplicació
 
 **Para la guía (fotos):** las carpetas de fotos se nombran con los números de estudiante y de registro, y al eliminar un registro se borra su carpeta completa. Si la base se reinicia, o dos bases comparten el mismo disco, un registro nuevo puede repetir esos números y su borrado eliminaría fotos de la otra. Pasó en el proyecto de pruebas (SQLite y MySQL comparten `storage/app/private`) y la foto se restauró desde una copia. La guía debe decir: una sola base por disco de fotos, y respaldar o restaurar base y fotos juntas.
 
+**Paso 6 (28 nov):** se escribieron `packages/itca/horas-sociales/INSTALACION.md` (los 11 apartados del punto 2) y los dos README; el principal ya no trae el reparto entre dos personas. Probado en MySQL (`sse_pruebas`): el seeder y el periodo manual de la guía funcionan en Git Bash y PowerShell, y `migrate:reset --path=packages/itca/horas-sociales/database/migrations` quita solo las 8 tablas del módulo (las demás y sus usuarios quedan) y permite reinstalar. **Falta comprobar en el paso 7:** la instalación completa desde cero, que un `Gate sse-revisar` definido por la aplicación se imponga al del módulo, la plantilla ajena y la desinstalación.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.
