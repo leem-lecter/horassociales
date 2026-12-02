@@ -172,7 +172,7 @@ horassociales/
 ├── app/                           Laravel sin cambios
 ├── config/                        Configuración de Laravel del proyecto de pruebas
 ├── database/                      database.sqlite y migraciones propias de Laravel
-├── docs/                          Prototipo HTML y plan de trabajo (pre-coding)
+├── docs/                          Prototipo HTML (las notas de trabajo quedan fuera de git)
 ├── public/                        Punto de entrada web
 ├── resources/                     Vistas de Laravel del proyecto de pruebas
 ├── routes/                        Rutas de Laravel del proyecto de pruebas
