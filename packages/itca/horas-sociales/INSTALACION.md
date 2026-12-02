@@ -294,18 +294,23 @@ El comentario es **obligatorio** al no aprobar o devolver (máximo 500 letras en
 
 - Solo se resuelve si el proyecto está `enviado`. Si ya cambió, no se escribe nada.
 - Aprobar: `estado = aprobado`. No aprobar: `estado = rechazado` con comentario.
-- Recomendado: bloquear la fila del proyecto dentro de una transacción antes de revisar su estado.
+- **Obligatorio:** dentro de una transacción, bloquear la fila del proyecto (`lockForUpdate`) y revisar su estado
+  después del bloqueo; o escribir con la condición en el mismo `update` (`... where estado = 'enviado'`).
+  El estudiante puede regresar el proyecto a borrador en ese mismo instante ("Editar y volver a enviar"); sin esto,
+  quedaría aprobado un proyecto que el estudiante está editando.
 
 **Registro diario (`sse_registros`)**
 
+- **En toda decisión sobre un registro** (salvo la aprobación en lote, más abajo), dentro de una transacción,
+  se bloquea primero la fila del estudiante en `sse_estudiantes` (`lockForUpdate`) y después la del registro, y se revisa el estado después del bloqueo. Así lo hace
+  el módulo: el estudiante bloquea la misma fila al registrar horas y al enviar la hoja de finalización. Sin este
+  bloqueo, rechazar horas del último día justo cuando el estudiante envía la hoja deja una fecha que ya no cumple R8.
 - Solo se resuelve si el registro está `pendiente`, **o** si ya fue resuelto y se cambia la decisión.
 - **Cambiar una decisión** (por ejemplo, de `aprobado` a `rechazado`) solo se permite si la hoja de finalización del
   proyecto **no** está `enviado` ni `aprobado` (regla R13).
 - **Volver a aprobar un registro rechazado** exige revisar el máximo de **8 horas por día** (regla R2): suma las horas
   de los otros registros del estudiante en esa fecha que **no** estén `rechazado` (todos sus proyectos) y, si con este
-  registro se pasa de 8, no se aprueba.
-  Para esto, **dentro de una transacción**, se bloquea primero la fila del estudiante en `sse_estudiantes`
-  (`lockForUpdate`) y después la del registro. Así lo hace el módulo, y así no pasan dos envíos a la vez.
+  registro se pasa de 8, no se aprueba. La suma se hace con el bloqueo del estudiante ya puesto (punto anterior).
 - Aprobar en lote registros `pendiente` no necesita revisar R2, porque los pendientes ya contaban. Solo se cambian las filas
   que sigan en `pendiente` (la condición va en el mismo `update`).
 
