@@ -11,7 +11,8 @@ Antes de empezar, conviene leer el [README del módulo](README.md) para saber qu
 ## 1. Requisitos
 
 - **PHP 8.3 o más nuevo**, con las extensiones que pide Laravel 13. El módulo no agrega extensiones propias.
-- **Laravel 13.** Es la versión con la que se probó (Laravel 13.17). El `composer.json` del módulo
+- **Laravel 13.** Es la versión con la que se probó (Laravel 13.17, y la instalación con esta guía en un
+  Laravel 13.45 nuevo). El `composer.json` del módulo
   también admite Laravel 12, pero **no se probó**; si se usa, hay que hacer el recorrido completo de pruebas.
 - **MySQL.** Se probó con **MySQL 8.4.3** en modo estricto. Otras versiones no se probaron.
 - **Un modelo de usuario con inicio de sesión ya funcionando.** El módulo no crea cuentas ni inicia sesión: usa el
@@ -120,13 +121,17 @@ Si en el servidor se ocupa `config:cache` o `route:cache`, volver a ejecutarlos 
 - La plantilla debe imprimir la sección que indica `SSE_SECCION` con `@yield('nombre')`.
 - Las pantallas del módulo usan además los títulos `@section('titulo')` y `@section('sse-contenido')`.
   El módulo las define; la plantilla no tiene que hacer nada con ellas (si no imprime `titulo`, simplemente no se muestra).
-- El CSS del módulo está aislado bajo la clase `.sse`, pero **el CSS global de la plantilla sí puede afectar al módulo**
-  (por ejemplo, estilos de `button`, `table` o `a`). Revisar las pantallas después de instalar.
+- El CSS del módulo está aislado bajo la clase `.sse`, pero **el CSS global de la plantilla sí puede afectar al módulo**.
+  El módulo ya fija el borde de las tablas, el subrayado de los enlaces y el aspecto de sus botones, títulos y campos;
+  otros estilos generales de la plantilla pueden notarse igual. Revisar las pantallas después de instalar.
+- **Cerrar sesión:** el módulo no tiene botón "Salir" (el que se ve en el proyecto de pruebas viene del ingreso de prueba).
+  El cierre de sesión lo pone la plantilla de la aplicación del profesor. Sin `SSE_LAYOUT`, la plantilla propia del
+  módulo no ofrece cómo salir, así que se recomienda usar la plantilla de la aplicación.
 
 **f)** Inicio de sesión. El módulo usa el middleware `['web', 'auth']` de la configuración. Las pantallas
 piden inicio de sesión a través de la aplicación del profesor. Si la aplicación no tiene una ruta llamada `login`,
-Laravel responde con error cuando un visitante sin sesión entra al módulo. Esto es comportamiento estándar de Laravel;
-no se probó con una aplicación distinta a la de pruebas.
+Laravel responde con error cuando un visitante sin sesión entra al módulo. Esto es comportamiento estándar de Laravel.
+En el ensayo de instalación, un visitante sin sesión fue enviado al `login` de la aplicación y, al entrar, regresó al módulo.
 
 ---
 
@@ -406,6 +411,10 @@ composer remove itca/horas-sociales
 **c)** Borrar lo que quede: el repositorio `path` en el `composer.json`, `config/horas-sociales.php`, las variables
 `SSE_` del `.env`, la carpeta `packages/itca/horas-sociales` y, solo si ya no se necesitan, las fotos en
 `storage/app/private/sse-evidencias`. Si se agregaron columnas a `users` (apartado 5), se decide si se conservan.
+
+**Reinstalar después de desinstalar:** antes de volver a instalar, **mover o borrar** la carpeta
+`storage/app/private/sse-evidencias`. Las tablas nuevas empiezan otra vez en el estudiante 1 y el registro 1, y usarían
+las mismas carpetas que las fotos viejas: al eliminar un registro nuevo se borrarían fotos antiguas (ver apartado 7).
 
 ---
 

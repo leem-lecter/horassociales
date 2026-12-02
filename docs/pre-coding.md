@@ -595,6 +595,15 @@ El usuario no reportó fallos y `storage/logs` no tiene errores de la aplicació
 
 **Paso 6 (28 nov):** se escribieron `packages/itca/horas-sociales/INSTALACION.md` (los 11 apartados del punto 2) y los dos README; el principal ya no trae el reparto entre dos personas. Probado en MySQL (`sse_pruebas`): el seeder y el periodo manual de la guía funcionan en Git Bash y PowerShell, y `migrate:reset --path=packages/itca/horas-sociales/database/migrations` quita solo las 8 tablas del módulo (las demás y sus usuarios quedan) y permite reinstalar. **Falta comprobar en el paso 7:** la instalación completa desde cero, que un `Gate sse-revisar` definido por la aplicación se imponga al del módulo, la plantilla ajena y la desinstalación.
 
+**Paso 7 (2 dic):** ensayo de instalación siguiendo solo la guía, en un Laravel 13.45 nuevo fuera del repositorio, con MySQL (`sse_ensayo`), login propio y una migración propia para `carnet` y `rol` (apartado 5, opción 2). Resultados:
+
+- Apartados 3, 4, 6 y 8 funcionaron tal cual: 11 rutas sin `sse.revision*`, 8 tablas, periodos 2026-2027 e ingreso de prueba apagado. Sin sesión, el módulo manda al `login` de la aplicación.
+- De punta a punta (probado por el usuario en el navegador): proyecto enviado, aprobado como lo haría la aplicación del profesor (apartado 9.4, con bloqueo de fila), horas con foto registradas y aprobadas en lote. Las pantallas coinciden con la tabla del apartado 10.
+- **Gate propio:** con el profesor en rol `docente` (fuera de `roles_profesor`), un `Gate::define('sse-revisar')` por correo en `AppServiceProvider` reemplaza al del módulo. Se corrigió el comentario del proveedor: el del módulo sí se registra, pero la aplicación arranca después y lo reemplaza.
+- **Plantilla ajena:** se filtraban el borde de las tablas y el subrayado de los enlaces. Se fijaron `border:0` en `.sse table` y `text-decoration:underline` en `.sse a` (revisado en el ensayo y en el proyecto de pruebas). Botones, títulos y campos no se afectaron. El módulo no tiene botón "Salir" fuera del ingreso de prueba: lo pone la plantilla de la aplicación (anotado en el apartado 4e).
+- **Desinstalar y reinstalar:** `migrate:reset --path` quitó solo las 8 tablas; usuarios y migración propia quedaron. Sin el paquete, la aplicación sigue funcionando (`/horas-sociales` da 404). Al reinstalar, las tablas vuelven vacías, pero las fotos viejas quedan en las mismas carpetas que usarían los registros nuevos: la guía ahora pide mover o borrar `sse-evidencias` antes de reinstalar (apartado 11.3).
+- **No se hizo:** que un compañero siga la guía.
+
 ### Orden de trabajo
 
 Cada paso termina con `php artisan test`; el usuario revisa en el navegador antes de cada commit.

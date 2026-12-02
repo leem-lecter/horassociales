@@ -17,7 +17,7 @@ Para instalarlo en una aplicación Laravel, leer **[INSTALACION.md](INSTALACION.
 ## Requisitos
 
 - PHP 8.3 o más nuevo.
-- **Laravel 13** (probado con Laravel 13.17). `composer.json` admite Laravel 12, pero **no se probó**.
+- **Laravel 13** (probado con Laravel 13.17 y con una instalación nueva de Laravel 13.45). `composer.json` admite Laravel 12, pero **no se probó**.
 - **MySQL** (probado con MySQL 8.4.3 en modo estricto).
 - Un modelo de usuario con inicio de sesión ya funcionando en la aplicación del profesor.
 
