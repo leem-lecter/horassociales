@@ -32,7 +32,7 @@
     @endphp
 
     <div>
-        <div class="cabecera"><h1>Proyecto de trabajo</h1><span class="codigo">FBSSE-001</span>
+        <div class="cabecera"><h1>Proyecto de trabajo</h1>
             <span class="pastilla {{ $estados[$estado][0] }}">{{ $estados[$estado][1] }}</span></div>
         <p class="bajada">Es lo primero que se llena. El coordinador debe aprobarlo antes de que empieces tu servicio social.</p>
     </div>

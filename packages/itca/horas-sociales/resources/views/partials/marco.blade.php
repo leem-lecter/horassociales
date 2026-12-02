@@ -5,7 +5,7 @@
 --}}
 @php
     $esProfesor = \Illuminate\Support\Facades\Gate::allows('sse-revisar');
-    // [ruta, título, código]. Las que aún no existen se muestran como pendientes.
+    // [ruta, título, subtítulo opcional]. Las que aún no existen se muestran como pendientes.
     // La vista del profesor se puede apagar: entonces su opción no se muestra.
     $enlacesProfesor = [['sse.reglas', 'Reglas', 'Reglas del SSE']];
     if (\Itca\HorasSociales\Support\VistaProfesor::encendida()) {
@@ -15,9 +15,9 @@
         ? $enlacesProfesor
         : [
             ['sse.panel', 'Mi avance', 'Resumen'],
-            ['sse.proyecto', 'Proyecto de trabajo', 'FBSSE-001'],
-            ['sse.registro', 'Registro diario', 'FBSSE-002'],
-            ['sse.finalizacion', 'Finalización', 'FBSSE-003'],
+            ['sse.proyecto', 'Proyecto de trabajo', ''],
+            ['sse.registro', 'Registro diario', ''],
+            ['sse.finalizacion', 'Finalización', ''],
             ['sse.reglas', 'Reglas', 'Reglas del SSE'],
         ];
     $usuario = auth()->user();
@@ -27,11 +27,11 @@
     <aside class="lateral">
         <div class="marca"><b>Horas sociales</b><span>Servicio Social Estudiantil · ITCA-FEPADE</span></div>
         <nav class="nav" aria-label="Secciones">
-            @foreach ($enlaces as [$ruta, $titulo, $codigo])
+            @foreach ($enlaces as [$ruta, $titulo, $subtitulo])
                 @if (\Illuminate\Support\Facades\Route::has($ruta))
-                    <a href="{{ route($ruta) }}" @if ($ruta === $actual) aria-current="page" @endif>{{ $titulo }}<small>{{ $codigo }}</small></a>
+                    <a href="{{ route($ruta) }}" @if ($ruta === $actual) aria-current="page" @endif>{{ $titulo }}@if ($subtitulo)<small>{{ $subtitulo }}</small>@endif</a>
                 @else
-                    <span class="pendiente" title="Se construye en un paso siguiente del plan">{{ $titulo }}<small>{{ $codigo }} · pendiente</small></span>
+                    <span class="pendiente" title="Se construye en un paso siguiente del plan">{{ $titulo }}<small>{{ $subtitulo ? $subtitulo.' · ' : '' }}pendiente</small></span>
                 @endif
             @endforeach
         </nav>

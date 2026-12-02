@@ -70,7 +70,7 @@
             <li>Las hojas oficiales se llenan a mano, con lapicero de tinta azul y por un solo lado.</li>
             <li>Sin tachones, letras repintadas, corrector, manchas, arrugas ni dobleces. Tampoco lápiz repintado.</li>
             <li>Firmas y sellos originales, en azul. No se aceptan escaneados.</li>
-            <li>La carta de solicitud (FBSSE-004) se sigue entregando en papel.</li>
+            <li>La carta de solicitud se sigue entregando en papel.</li>
             <li>Solo el coordinador recibe la documentación, completa, firmada y sellada.</li>
             <li>El servicio de medio ambiente es obligatorio en el primer ciclo de la carrera.</li>
             <li>Puedes hacerlo en varios lugares, uno a la vez, con una solicitud aprobada por cada lugar.</li>

@@ -85,7 +85,6 @@
         <header>
             <h2>Proyecto de trabajo</h2>
             @if ($proyecto)<span class="pastilla {{ $estadosHoja[$proyecto->estado][0] ?? '' }}">{{ $estadosHoja[$proyecto->estado][1] ?? $proyecto->estado }}</span>@endif
-            <span class="codigo">FBSSE-001</span>
         </header>
         @if (! $proyecto)
             <p class="gris">Todavía no ha llenado su proyecto de trabajo.</p>
@@ -154,7 +153,6 @@
     <section class="hoja" id="registros">
         <header>
             <h2>Registro diario</h2>
-            <span class="codigo">FBSSE-002</span>
             <nav class="pestanas" aria-label="Hojas del registro">
                 <a href="{{ route('sse.revision.estudiante', $estudiante) }}#registros" @if (! $esAmbiental) aria-current="page" @endif>Control general</a>
                 <a href="{{ route('sse.revision.estudiante', ['estudiante' => $estudiante, 'pestana' => 'ambiental']) }}#registros" @if ($esAmbiental) aria-current="page" @endif>Medio ambiente ({{ config('horas-sociales.porcentaje_ambiental') }} %)</a>
@@ -176,7 +174,6 @@
                 <thead>
                     <tr>
                         <th>@if ($pendientesTabla->isNotEmpty())<input type="checkbox" aria-label="Marcar todas las que están en revisión" data-marcar-todas>@endif</th>
-                        <th title="Hoja y renglón del formulario en papel">Hoja · fila</th>
                         <th>Fecha</th>
                         <th>Actividad desarrollada</th>
                         <th class="num">Horas</th>
@@ -193,7 +190,6 @@
                                 <input type="checkbox" name="ids[]" value="{{ $r->id }}" form="form-lote" data-lote-item aria-label="Marcar el registro del {{ $fecha($r->fecha) }}">
                             @endif
                         </td>
-                        <td class="num gris sin-corte">{{ $hojaFila[$r->id] ?? '—' }}</td>
                         <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
                         <td>{{ $r->actividad }}
                             @if ($r->comentario_coordinador)
@@ -231,12 +227,12 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $esAmbiental ? 8 : 7 }}" class="gris">{{ $proyecto ? 'Todavía no hay registros aquí.' : 'Sin proyecto, no hay registros.' }}</td></tr>
+                    <tr><td colspan="{{ $esAmbiental ? 7 : 6 }}" class="gris">{{ $proyecto ? 'Todavía no hay registros aquí.' : 'Sin proyecto, no hay registros.' }}</td></tr>
                 @endforelse
                 </tbody>
                 @if ($registros->isNotEmpty())
                     <tfoot>
-                        <tr><td colspan="4">Total de horas (sin las no aprobadas)</td><td class="num">{{ $total }}</td><td colspan="{{ $esAmbiental ? 3 : 2 }}"></td></tr>
+                        <tr><td colspan="3">Total de horas (sin las no aprobadas)</td><td class="num">{{ $total }}</td><td colspan="{{ $esAmbiental ? 3 : 2 }}"></td></tr>
                     </tfoot>
                 @endif
             </table>
@@ -248,7 +244,6 @@
         <header>
             <h2>Hoja de finalización</h2>
             @if ($finalizacion)<span class="pastilla {{ $estadosHoja[$finalizacion->estado][0] ?? '' }}">{{ $estadosHoja[$finalizacion->estado][1] ?? $finalizacion->estado }}</span>@endif
-            <span class="codigo">FBSSE-003</span>
         </header>
         @if (! $finalizacion || $finalizacion->estado === 'borrador')
             <p class="gris">{{ $finalizacion ? 'La está llenando; todavía no la envía.' : 'Todavía no ha enviado su hoja de finalización.' }}</p>

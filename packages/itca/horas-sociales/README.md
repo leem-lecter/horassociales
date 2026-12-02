@@ -70,7 +70,7 @@ src/
   Http/Requests/                 Validación de formularios y de las decisiones del profesor
   Http/Middleware/SoloEstudiante.php  Manda al profesor a Revisión desde las pantallas del estudiante (solo si la vista está encendida)
   Rules/DiaHabil.php             Regla R5 para fechas
-  Support/                       CalendarioSalvadoreno, Resumen, Fechas, HojaFila, VistaProfesor
+  Support/                       CalendarioSalvadoreno, Resumen, Fechas, VistaProfesor
   Console/                       Comando sse:periodos
 tests/Feature/                   Pruebas automáticas del módulo (dependen del proyecto de pruebas)
 ```
