@@ -10,6 +10,7 @@ namespace Itca\HorasSociales\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Registro;
 
@@ -21,36 +22,29 @@ class BorrarRegistro
 
     public const YA_BORRADO = 'Este registro ya se había borrado.';
 
-    /* Devuelve el motivo por el que no se borró o null si se borró */
-    public function __invoke(Estudiante $estudiante, Registro $registro): ?string
+    public function __invoke(Estudiante $estudiante, Registro $registro): void
     {
-        $motivo = DB::transaction(function () use ($estudiante, $registro) {
+        DB::transaction(function () use ($estudiante, $registro) {
             $estudiante->bloquear();
 
             /* Se lee otra vez ya con el bloqueo porque pudo cambiar en otra pestaña */
             $actual = Registro::whereKey($registro->id)->lockForUpdate()->first();
 
-            if (! $actual) {
-                return self::YA_BORRADO;
-            }
-            if (! $actual->borrable()) {
-                return self::YA_APROBADO;
-            }
-            if ($actual->proyecto->registroCerrado()) {
-                return self::HOJA_ENVIADA;
+            $motivo = match (true) {
+                ! $actual => self::YA_BORRADO,
+                ! $actual->borrable() => self::YA_APROBADO,
+                $actual->proyecto->registroCerrado() => self::HOJA_ENVIADA,
+                default => null,
+            };
+            if ($motivo) {
+                throw ValidationException::withMessages(['proyecto' => $motivo]);
             }
 
             $actual->evidencias()->delete();
             $actual->delete();
-
-            return null;
         });
 
         /* Las fotos se borran del disco solo cuando la base ya confirmó el borrado */
-        if (! $motivo) {
-            Storage::disk(config('horas-sociales.disco_evidencias'))->deleteDirectory($registro->carpetaEvidencias());
-        }
-
-        return $motivo;
+        Storage::disk(config('horas-sociales.disco_evidencias'))->deleteDirectory($registro->carpetaEvidencias());
     }
 }

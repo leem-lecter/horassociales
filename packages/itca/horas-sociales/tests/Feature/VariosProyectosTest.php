@@ -4,8 +4,6 @@
  Pruebas de un estudiante con varios proyectos
  En ITCA es común hacer varios proyectos pequeños que juntos suman las 300 o 500 horas
  Cada pantalla trabaja con el proyecto elegido y cada hoja de finalización cierra solo su proyecto
-
-   php artisan test filter VariosProyectosTest
 */
 
 namespace Itca\HorasSociales\Tests\Feature;

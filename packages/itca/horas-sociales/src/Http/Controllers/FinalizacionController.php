@@ -40,7 +40,7 @@ class FinalizacionController extends Controller
             'ultimo' => $ultimo,
             // Horas de este proyecto que el profesor aún no revisa: solo un aviso, no impide enviar.
             'pendientes' => (int) $proyecto?->registros()->where('estado', Registro::ENVIADO)->sum('horas'),
-            // R8: la pone el servidor al enviar; antes se muestra el último día con horas.
+            /* La fecha la pone el servidor al enviar y antes se muestra el último día con horas */
             'fechaFin' => $finalizacion?->fecha_finalizacion?->format('Y-m-d') ?? $ultimo,
             'meses' => (int) config('horas-sociales.plazo_entrega_meses'),
         ]);
@@ -48,7 +48,7 @@ class FinalizacionController extends Controller
 
     public function guardar(FinalizacionRequest $request, GuardarHojaFinalizacion $guardarHoja)
     {
-        $motivo = $guardarHoja(
+        $guardarHoja(
             $request->estudiante(),
             $request->proyecto(),
             $request->datosEstudiante(),
@@ -56,13 +56,7 @@ class FinalizacionController extends Controller
             $request->enviando(),
         );
 
-        $volver = redirect()->route('sse.finalizacion', ['proyecto' => $request->proyecto()->id]);
-
-        if ($motivo) {
-            return $volver->with('sse_error', $motivo);
-        }
-
-        return $volver->with('sse_aviso', $request->enviando()
+        return redirect()->route('sse.finalizacion', ['proyecto' => $request->proyecto()->id])->with('sse_aviso', $request->enviando()
             ? 'Hoja de finalización enviada al coordinador. Tu registro diario de este proyecto quedó cerrado.'
             : 'Borrador guardado.');
     }

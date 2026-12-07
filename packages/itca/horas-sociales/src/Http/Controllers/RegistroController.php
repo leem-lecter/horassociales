@@ -105,7 +105,7 @@ class RegistroController extends Controller
     /** R1, R13 y R2 revisados de nuevo ya con el estudiante bloqueado. */
     private function revisarReglas(Estudiante $estudiante, Proyecto $proyecto, array $datos): void
     {
-        // R1: el proyecto pudo cambiar de estado en este instante.
+        /* La regla R1 otra vez porque el proyecto pudo cambiar de estado en este instante */
         if (! $proyecto->refresh()->permiteRegistrarHoras()) {
             throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
         }
@@ -169,12 +169,10 @@ class RegistroController extends Controller
         $estudiante = $this->estudiante($request);
         abort_unless($estudiante && (int) $registro->proyecto->estudiante_id === (int) $estudiante->id, 404);
 
-        $volver = redirect()->route('sse.registro', ['proyecto' => $registro->proyecto_id, 'pestana' => $registro->tipo]);
-        $motivo = $borrarRegistro($estudiante, $registro);
+        $borrarRegistro($estudiante, $registro);
 
-        return $motivo
-            ? $volver->with('sse_error', $motivo)
-            : $volver->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
+        return redirect()->route('sse.registro', ['proyecto' => $registro->proyecto_id, 'pestana' => $registro->tipo])
+            ->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
     }
 
     /** Muestra una foto de evidencia. Solo la ven el estudiante dueño y el profesor. */

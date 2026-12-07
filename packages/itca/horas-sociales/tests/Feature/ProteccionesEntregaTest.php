@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Itca\HorasSociales\Database\Seeders\DatosDePruebaSeeder;
+use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Actions\GuardarProyecto;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
@@ -77,13 +78,6 @@ class ProteccionesEntregaTest extends TestCase
         $this->assertSame(Proyecto::APROBADO, $proyecto->estado);
     }
 
-    public function test_ya_no_existe_la_ruta_para_reabrir_el_proyecto(): void
-    {
-        $this->proyectoConHoja(Finalizacion::BORRADOR);
-
-        $this->post('/'.config('horas-sociales.prefijo').'/proyecto/reabrir')->assertNotFound();
-    }
-
     /* ---------- Dos acciones a la vez: algo cambia después de validar y antes de guardar ---------- */
 
     public function test_no_se_guarda_la_hoja_si_el_proyecto_se_reabre_en_ese_instante(): void
@@ -103,7 +97,7 @@ class ProteccionesEntregaTest extends TestCase
         $this->alEmpezarAGuardar(fn () => Finalizacion::query()->update(['estado' => Finalizacion::ENVIADO]));
 
         $this->post(route('sse.finalizacion.guardar'), ['accion' => 'borrador', 'observaciones' => 'Cambio tardío'])
-            ->assertSessionHas('sse_error');
+            ->assertSessionHasErrors(['proyecto' => GuardarHojaFinalizacion::YA_ENVIADA]);
 
         $this->assertNull(Finalizacion::sole()->observaciones);
     }

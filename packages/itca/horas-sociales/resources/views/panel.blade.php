@@ -56,7 +56,7 @@
 
     <section class="hoja">
         <header><h2>Mis proyectos</h2>
-            @if (\Itca\HorasSociales\Support\ProyectoElegido::puedeEmpezarOtro($estudiante))
+            @if ($puedeEmpezarOtro)
                 <a class="boton suave chico" href="{{ route('sse.proyecto', ['nuevo' => 1]) }}">Nuevo proyecto</a>
             @endif
         </header>

@@ -71,7 +71,7 @@ class RevisionController extends Controller
     public function estudiante(Request $request, Estudiante $estudiante)
     {
         $pestana = $request->query('pestana') === Registro::AMBIENTAL ? Registro::AMBIENTAL : Registro::GENERAL;
-        // Igual que las pantallas del estudiante: el proyecto elegido o el más reciente.
+        /* Igual que en las pantallas del estudiante se usa el proyecto elegido o el más reciente */
         $proyecto = ProyectoElegido::de($estudiante, $request->query('proyecto'));
         $proyecto?->load(['objetivos', 'horarios', 'finalizacion']);
 

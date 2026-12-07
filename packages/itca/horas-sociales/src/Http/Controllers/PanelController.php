@@ -7,6 +7,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Registro;
+use Itca\HorasSociales\Support\ProyectoElegido;
 use Itca\HorasSociales\Support\Resumen;
 
 /** "Mi avance": la primera pantalla del estudiante. */
@@ -25,13 +26,14 @@ class PanelController extends Controller
         return view('horas-sociales::panel', [
             'estudiante' => $estudiante,
             'resumen' => Resumen::de($estudiante),
-            // Todos sus proyectos con sus horas: pueden ser varios proyectos pequeños que suman la meta.
+            /* Todos sus proyectos con sus horas porque pueden ser varios proyectos pequeños que suman la meta */
             'proyectos' => $estudiante->proyectos()
                 ->with('finalizacion')
                 ->withSum(['registros as horas_aprobadas' => fn ($q) => $q->where('estado', Registro::APROBADO)], 'horas')
                 ->withSum(['registros as horas_en_revision' => fn ($q) => $q->where('estado', Registro::ENVIADO)], 'horas')
                 ->latest('id')
                 ->get(),
+            'puedeEmpezarOtro' => ProyectoElegido::puedeEmpezarOtro($estudiante),
             'ultimos' => $estudiante->registros()->orderByDesc('fecha')->limit(6)->get(),
             'noAprobados' => $estudiante->registros()->where('estado', Registro::RECHAZADO)->count(),
         ]);

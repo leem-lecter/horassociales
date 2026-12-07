@@ -5,6 +5,7 @@ namespace Itca\HorasSociales\Tests\Feature;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
@@ -179,7 +180,7 @@ class FinalizacionTest extends TestCase
         $this->enviar()->assertSessionHasNoErrors();
 
         $this->enviar(['observaciones' => 'Cambio después de enviar'])
-            ->assertSessionHas('sse_error');
+            ->assertSessionHasErrors(['proyecto' => GuardarHojaFinalizacion::YA_ENVIADA]);
         $this->assertNull(Finalizacion::sole()->observaciones);
     }
 
@@ -258,7 +259,7 @@ class FinalizacionTest extends TestCase
 
         $this->actingAs($this->usuario)->from(route('sse.registro'))
             ->delete(route('sse.registro.borrar', $registro))
-            ->assertSessionHas('sse_error', 'Ya enviaste tu hoja de finalización: los registros de este proyecto ya no se pueden borrar.');
+            ->assertSessionHasErrors(['proyecto' => BorrarRegistro::HOJA_ENVIADA]);
         $this->assertModelExists($registro);
     }
 
@@ -268,10 +269,12 @@ class FinalizacionTest extends TestCase
         $registro = $this->registro();
         $this->finalizacion(Finalizacion::ENVIADO);
 
-        $motivo = app(BorrarRegistro::class)($this->estudiante, $registro);
-
-        $this->assertSame(BorrarRegistro::HOJA_ENVIADA, $motivo);
-        $this->assertModelExists($registro);
+        $this->expectExceptionObject(ValidationException::withMessages(['proyecto' => BorrarRegistro::HOJA_ENVIADA]));
+        try {
+            app(BorrarRegistro::class)($this->estudiante, $registro);
+        } finally {
+            $this->assertModelExists($registro);
+        }
     }
 
     public function test_borrar_un_registro_que_otra_pestana_ya_aprobo(): void
@@ -279,8 +282,12 @@ class FinalizacionTest extends TestCase
         $registro = $this->registro();
         Registro::whereKey($registro->id)->update(['estado' => Registro::APROBADO]);
 
-        $this->assertSame(BorrarRegistro::YA_APROBADO, app(BorrarRegistro::class)($this->estudiante, $registro));
-        $this->assertModelExists($registro);
+        $this->expectExceptionObject(ValidationException::withMessages(['proyecto' => BorrarRegistro::YA_APROBADO]));
+        try {
+            app(BorrarRegistro::class)($this->estudiante, $registro);
+        } finally {
+            $this->assertModelExists($registro);
+        }
     }
 
     public static function estadosQueCierran(): array

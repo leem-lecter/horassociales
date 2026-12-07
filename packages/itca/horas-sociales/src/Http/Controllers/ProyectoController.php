@@ -11,11 +11,12 @@ use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
 use Itca\HorasSociales\Support\ProyectoElegido;
 
-/**
- * Proyecto de trabajo (FBSSE-001).
- * Flujo: borrador -> enviado -> (aprobado | rechazado). Enviado o aprobado ya no se edita;
- * uno no aprobado se corrige y se envía otra vez. Un estudiante puede tener varios proyectos.
- */
+/*
+ Proyecto de trabajo del formulario FBSSE 001
+ Pasa de borrador a enviado y luego a aprobado o no aprobado
+ Enviado o aprobado ya no se edita y uno no aprobado se corrige y se envía otra vez
+ Un estudiante puede tener varios proyectos
+*/
 class ProyectoController extends Controller
 {
     public function editar(Request $request)

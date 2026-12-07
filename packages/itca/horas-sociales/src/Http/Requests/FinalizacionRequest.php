@@ -52,7 +52,7 @@ class FinalizacionRequest extends FormRequest
         return $this->estudiante;
     }
 
-    /** Proyecto elegido en la pantalla (campo proyecto_id); sin él, el aprobado más reciente. */
+    /* Proyecto elegido en la pantalla y si no llega ninguno el aprobado más reciente */
     public function proyecto(): ?Proyecto
     {
         return $this->proyecto ??= ProyectoElegido::de($this->estudiante(), $this->input('proyecto_id'), preferirAprobado: true);

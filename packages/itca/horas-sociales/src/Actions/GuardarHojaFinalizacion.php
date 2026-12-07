@@ -22,15 +22,14 @@ class GuardarHojaFinalizacion
 
     public const YA_ENVIADA = 'Ya enviaste tu hoja de finalización y no se puede cambiar. Si hay que corregirla, el coordinador debe devolvértela.';
 
-    /* Devuelve el motivo por el que no se guardó o null si se guardó */
     public function __invoke(
         Estudiante $estudiante,
         Proyecto $proyecto,
         array $datosEstudiante,
         array $datosHoja,
         bool $enviar,
-    ): ?string {
-        return DB::transaction(function () use ($estudiante, $proyecto, $datosEstudiante, $datosHoja, $enviar) {
+    ): void {
+        DB::transaction(function () use ($estudiante, $proyecto, $datosEstudiante, $datosHoja, $enviar) {
             $estudiante->bloquear();
 
             /* La regla R1 otra vez ya con el bloqueo porque el proyecto pudo cambiar en este instante */
@@ -42,7 +41,7 @@ class GuardarHojaFinalizacion
                 ?? (new Finalizacion)->forceFill(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
 
             if ($hoja->exists && ! $hoja->editable()) {
-                return self::YA_ENVIADA;
+                throw ValidationException::withMessages(['proyecto' => self::YA_ENVIADA]);
             }
 
             $hoja->fill($datosHoja);
@@ -65,8 +64,6 @@ class GuardarHojaFinalizacion
 
             $estudiante->update($datosEstudiante);
             $hoja->save();
-
-            return null;
         });
     }
 }
