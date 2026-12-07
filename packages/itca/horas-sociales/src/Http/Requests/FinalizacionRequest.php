@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Proyecto;
+use Itca\HorasSociales\Support\ProyectoElegido;
 
 /**
  * Validación de la hoja de finalización (FBSSE-003).
@@ -51,10 +52,10 @@ class FinalizacionRequest extends FormRequest
         return $this->estudiante;
     }
 
-    /** Proyecto actual: el más reciente, igual que en "Proyecto de trabajo" y "Registro diario". */
+    /* Proyecto elegido en la pantalla y si no llega ninguno el aprobado más reciente */
     public function proyecto(): ?Proyecto
     {
-        return $this->proyecto ??= $this->estudiante()?->proyectos()->latest('id')->first();
+        return $this->proyecto ??= ProyectoElegido::de($this->estudiante(), $this->input('proyecto_id'), preferirAprobado: true);
     }
 
     protected function prepareForValidation(): void
@@ -101,7 +102,6 @@ class FinalizacionRequest extends FormRequest
             'institucion_direccion' => [$req, 'string', 'max:255'],
             'institucion_telefono' => [$req, 'digits:8'],
             'institucion_correo' => [$req, 'email', 'max:255'],
-            'fecha_finalizacion' => ['bail', $req, 'date_format:Y-m-d'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -115,8 +115,6 @@ class FinalizacionRequest extends FormRequest
             'string' => 'Escribe un texto.',
             'max' => 'Es demasiado largo: máximo :max caracteres.',
             'digits' => 'Escribe solo números: :digits cifras.',
-            'fecha_finalizacion.required' => 'Elige la fecha de finalización.',
-            'fecha_finalizacion.date_format' => 'Escribe una fecha válida.',
         ];
     }
 
@@ -130,7 +128,7 @@ class FinalizacionRequest extends FormRequest
     public function datosFinalizacion(): array
     {
         return $this->safe()->only([
-            'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'fecha_finalizacion', 'observaciones',
+            'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'observaciones',
         ]);
     }
 }

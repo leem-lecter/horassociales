@@ -93,6 +93,7 @@
 .sse .boton.suave:hover{background:var(--gris-claro);color:var(--rojo-oscuro)}
 .sse .boton.plano{border-color:var(--linea-fuerte);background:var(--fondo);color:var(--tinta);font-weight:400}
 .sse .boton.plano:hover{background:var(--gris-medio);color:var(--tinta)}
+.sse .selector-proyecto{justify-content:space-between;flex-wrap:wrap} .sse .selector-proyecto select{width:auto;min-width:16rem}
 .sse .boton.chico{padding:3px 10px;min-height:28px;font-size:13px}
 .sse .boton:disabled{opacity:.5;cursor:not-allowed}
 .sse .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}

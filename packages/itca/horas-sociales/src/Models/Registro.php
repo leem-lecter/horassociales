@@ -9,8 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class Registro extends Model
 {
@@ -67,15 +65,5 @@ class Registro extends Model
     public function carpetaEvidencias(): string
     {
         return "sse-evidencias/{$this->proyecto_id}/{$this->id}";
-    }
-
-    public function borrarConFotos(): void
-    {
-        DB::transaction(function () {
-            $this->evidencias()->delete();
-            $this->delete();
-        });
-
-        Storage::disk(config('horas-sociales.disco_evidencias'))->deleteDirectory($this->carpetaEvidencias());
     }
 }

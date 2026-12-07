@@ -37,13 +37,17 @@
         <p class="bajada">Es lo primero que se llena. El coordinador debe aprobarlo antes de que empieces tu servicio social.</p>
     </div>
 
+    @include('horas-sociales::partials.selector-proyecto', ['ruta' => 'sse.proyecto', 'conNuevo' => $puedeEmpezarOtro])
+
     @if (session('sse_aviso'))
         <p class="nota ok" role="status">{{ session('sse_aviso') }}</p>
     @endif
     @if (session('sse_error'))
         <p class="nota mal" role="alert">{{ session('sse_error') }}</p>
     @endif
-    @if ($errors->any())
+    @if ($errors->has('proyecto'))
+        <p class="nota mal" role="alert">{{ $errors->first('proyecto') }}</p>
+    @elseif ($errors->any())
         <p class="nota mal" role="alert"><b>Revisa los campos marcados en rojo.</b> {{ $errors->count() === 1 ? 'Hay 1 dato' : 'Hay '.$errors->count().' datos' }} por corregir.</p>
     @endif
 
@@ -58,6 +62,9 @@
     @if ($editable)
         <form class="pila" method="POST" action="{{ route('sse.proyecto.guardar') }}">
         @csrf
+        @if ($p)
+            <input type="hidden" name="proyecto_id" value="{{ $p->id }}">
+        @endif
     @else
         <div class="pila">
     @endif
@@ -190,15 +197,6 @@
                 {{-- formnovalidate: el borrador se puede guardar a medias --}}
                 <button type="submit" name="accion" value="borrador" class="boton suave" formnovalidate>Guardar borrador</button>
                 <button type="submit" name="accion" value="enviar" class="boton">Enviar al coordinador</button>
-            @elseif ($hojaEnviada)
-                <span class="gris">{{ \Itca\HorasSociales\Http\Controllers\ProyectoController::MENSAJE_HOJA_ENVIADA }}</span>
-            @else
-                <form method="POST" action="{{ route('sse.proyecto.reabrir') }}"
-                      @if ($estado === 'aprobado') onsubmit="return confirm('Tu proyecto ya está aprobado. Si lo editas, no podrás registrar horas hasta que el coordinador lo apruebe otra vez. ¿Continuar?')" @endif>
-                    @csrf
-                    <button class="boton plano">Editar y volver a enviar</button>
-                </form>
-                <span class="gris">Si lo editas, necesita una nueva aprobación.</span>
             @endif
         </div>
     </section>
@@ -214,19 +212,11 @@
         <script>
             // Fecha de inicio: avisa al momento si cae en asueto o vacaciones (R5),
             // con el mismo mensaje que da el servidor al enviar.
-            (function () {
-                var primeraHora = @json($primeraHora ? substr($primeraHora, 0, 10) : null);
-                sseAvisoFecha({
-                    campo: document.getElementById('c-fecha_inicio'),
-                    periodos: @json($periodos),
-                    ayuda: 'No puede ser asueto ni vacaciones.',
-                    despues: function (f) {
-                        return primeraHora && f > primeraHora
-                            ? 'Ya tienes horas registradas desde el ' + sseAvisoFecha.largo(primeraHora) + '. La fecha de inicio no puede ser posterior.'
-                            : '';
-                    },
-                });
-            })();
+            sseAvisoFecha({
+                campo: document.getElementById('c-fecha_inicio'),
+                periodos: @json($periodos),
+                ayuda: 'No puede ser asueto ni vacaciones.',
+            });
 
             // Campos de solo números (teléfonos, año, duración): se borra al instante cualquier letra o símbolo.
             document.addEventListener('input', function (ev) {

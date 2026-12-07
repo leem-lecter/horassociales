@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Evidencia;
@@ -15,6 +16,7 @@ use Itca\HorasSociales\Models\PeriodoNoHabil;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Support\Fechas;
+use Itca\HorasSociales\Support\ProyectoElegido;
 use Itca\HorasSociales\Support\Resumen;
 
 /**
@@ -33,7 +35,7 @@ class RegistroController extends Controller
         }
 
         $pestana = $request->query('pestana') === Registro::AMBIENTAL ? Registro::AMBIENTAL : Registro::GENERAL;
-        $proyecto = $this->proyectoActual($estudiante);
+        $proyecto = ProyectoElegido::de($estudiante, $request->query('proyecto'), preferirAprobado: true);
 
         // La hoja en papel es por proyecto: la tabla muestra los registros del proyecto actual.
         $registros = $proyecto
@@ -48,6 +50,7 @@ class RegistroController extends Controller
         return view('horas-sociales::registro', [
             'estudiante' => $estudiante,
             'proyecto' => $proyecto,
+            'proyectos' => $estudiante->proyectos()->latest('id')->get(['id', 'institucion', 'estado']),
             'activo' => ! $cerrado && (bool) $proyecto?->permiteRegistrarHoras(),
             'cerrado' => $cerrado,
             'pestana' => $pestana,
@@ -95,14 +98,14 @@ class RegistroController extends Controller
             throw $e;
         }
 
-        return redirect()->route('sse.registro', ['pestana' => $datos['tipo']])
+        return redirect()->route('sse.registro', ['proyecto' => $proyecto->id, 'pestana' => $datos['tipo']])
             ->with('sse_aviso', self::avisoEnviado(count($fotos)));
     }
 
     /** R1, R13 y R2 revisados de nuevo ya con el estudiante bloqueado. */
     private function revisarReglas(Estudiante $estudiante, Proyecto $proyecto, array $datos): void
     {
-        // R1: el proyecto pudo reabrirse en este instante.
+        /* La regla R1 otra vez porque el proyecto pudo cambiar de estado en este instante */
         if (! $proyecto->refresh()->permiteRegistrarHoras()) {
             throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
         }
@@ -161,25 +164,15 @@ class RegistroController extends Controller
     }
 
     /** Borra un registro propio que no esté aprobado, con sus fotos (R11). */
-    public function borrar(Request $request, Registro $registro)
+    public function borrar(Request $request, Registro $registro, BorrarRegistro $borrarRegistro)
     {
         $estudiante = $this->estudiante($request);
         abort_unless($estudiante && (int) $registro->proyecto->estudiante_id === (int) $estudiante->id, 404);
 
-        $volver = redirect()->route('sse.registro', ['pestana' => $registro->tipo]);
+        $borrarRegistro($estudiante, $registro);
 
-        if (! $registro->borrable()) {
-            return $volver->with('sse_error', 'Este registro ya fue aprobado y no se puede borrar.');
-        }
-
-        // R13: con la hoja de finalización enviada, borrar movería la fecha de finalización (R8).
-        if ($registro->proyecto?->registroCerrado()) {
-            return $volver->with('sse_error', 'Ya enviaste tu hoja de finalización: los registros de este proyecto ya no se pueden borrar.');
-        }
-
-        $registro->borrarConFotos();
-
-        return $volver->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
+        return redirect()->route('sse.registro', ['proyecto' => $registro->proyecto_id, 'pestana' => $registro->tipo])
+            ->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
     }
 
     /** Muestra una foto de evidencia. Solo la ven el estudiante dueño y el profesor. */
@@ -216,9 +209,4 @@ class RegistroController extends Controller
         return Gate::allows('sse-revisar') ? null : Estudiante::delUsuario($request->user());
     }
 
-    /** Igual que en "Proyecto de trabajo": el proyecto más reciente del estudiante. */
-    private function proyectoActual(Estudiante $estudiante): ?Proyecto
-    {
-        return $estudiante->proyectos()->latest('id')->first();
-    }
 }

@@ -3,12 +3,9 @@
 namespace Itca\HorasSociales\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\ProyectoHorario;
-use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Rules\DiaHabil;
 
 /**
@@ -60,6 +57,7 @@ class ProyectoRequest extends FormRequest
 
         return [
             'accion' => ['required', Rule::in(['borrador', 'enviar'])],
+            'proyecto_id' => ['nullable', 'integer'],
 
             // Sección 1: datos generales (se guardan en sse_estudiantes)
             'nombre' => ['required', 'string', 'max:255'],
@@ -100,31 +98,6 @@ class ProyectoRequest extends FormRequest
             'horario.*.*.fin' => ['nullable', 'date_format:H:i', 'required_with:horario.*.*.inicio', 'after:horario.*.*.inicio'],
             'lugar_ejecucion' => $texto(255),
             'declaracion_aceptada' => $this->enviando() ? ['accepted'] : ['nullable'],
-        ];
-    }
-
-    /**
-     * Si el proyecto ya tiene horas registradas, la fecha de inicio no puede
-     * quedar después de la primera (las horas quedarían antes del inicio, R4).
-     */
-    public function after(): array
-    {
-        return [
-            function (Validator $validator) {
-                $fecha = $this->input('fecha_inicio');
-                if (! $fecha || $validator->errors()->has('fecha_inicio')) {
-                    return;
-                }
-
-                $proyecto = Estudiante::delUsuario($this->user())?->proyectos()->latest('id')->first();
-                $primera = $proyecto?->registros()->where('estado', '!=', Registro::RECHAZADO)->min('fecha');
-
-                if ($primera && Carbon::parse($fecha)->gt(Carbon::parse($primera))) {
-                    $validator->errors()->add('fecha_inicio', 'Ya tienes horas registradas desde el '
-                        .Carbon::parse($primera)->locale('es')->isoFormat('D [de] MMMM [de] YYYY')
-                        .'. La fecha de inicio no puede ser posterior.');
-                }
-            },
         ];
     }
 

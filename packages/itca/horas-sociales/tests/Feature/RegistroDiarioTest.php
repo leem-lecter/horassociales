@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Evidencia;
@@ -88,7 +89,7 @@ class RegistroDiarioTest extends TestCase
     {
         $this->enviar()
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('sse.registro', ['pestana' => 'general']))
+            ->assertRedirect(route('sse.registro', ['proyecto' => $this->proyecto->id, 'pestana' => 'general']))
             ->assertSessionHas('sse_aviso', 'Registro enviado a revisión.');
 
         $registro = Registro::sole();
@@ -222,7 +223,7 @@ class RegistroDiarioTest extends TestCase
     {
         $this->enviar(['tipo' => 'ambiental', 'fotos' => [$this->foto('jornada-1.jpg'), $this->foto('jornada-2.png', 'image/png')]])
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('sse.registro', ['pestana' => 'ambiental']))
+            ->assertRedirect(route('sse.registro', ['proyecto' => $this->proyecto->id, 'pestana' => 'ambiental']))
             ->assertSessionHas('sse_aviso', 'Registro enviado a revisión con 2 fotos.');
 
         $registro = Registro::sole();
@@ -270,9 +271,10 @@ class RegistroDiarioTest extends TestCase
     {
         $registro = $this->registro(['estado' => Registro::APROBADO]);
 
-        $this->actingAs($this->usuario)->delete(route('sse.registro.borrar', $registro))
-            ->assertRedirect(route('sse.registro', ['pestana' => 'general']))
-            ->assertSessionHas('sse_error', 'Este registro ya fue aprobado y no se puede borrar.');
+        $this->actingAs($this->usuario)->from(route('sse.registro'))
+            ->delete(route('sse.registro.borrar', $registro))
+            ->assertRedirect(route('sse.registro'))
+            ->assertSessionHasErrors(['proyecto' => BorrarRegistro::YA_APROBADO]);
         $this->assertModelExists($registro);
     }
 

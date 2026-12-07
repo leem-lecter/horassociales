@@ -27,6 +27,8 @@
         <p class="bajada">Anota cada día que hagas servicio social. El coordinador revisa lo que envías y decide si las horas quedan aprobadas.</p>
     </div>
 
+    @include('horas-sociales::partials.selector-proyecto', ['ruta' => 'sse.registro'])
+
     @if (session('sse_aviso'))
         <p class="nota ok" role="status">{{ session('sse_aviso') }}</p>
     @endif
@@ -37,9 +39,9 @@
         <p class="nota mal" role="alert"><b>Las fotos pesaban demasiado y el registro no se guardó.</b> Vuelve a intentarlo con menos fotos o con fotos más livianas.</p>
     @endif
     @if ($cerrado)
-        <p class="nota aviso"><b>Tu registro de horas quedó cerrado.</b> Ya enviaste tu <a href="{{ route('sse.finalizacion') }}">hoja de finalización</a>: no se agregan ni se borran registros de este proyecto. Si el coordinador te la devuelve, se abre otra vez.</p>
+        <p class="nota aviso"><b>Tu registro de horas quedó cerrado.</b> Ya enviaste tu <a href="{{ route('sse.finalizacion', ['proyecto' => $proyecto?->id]) }}">hoja de finalización</a>: no se agregan ni se borran registros de este proyecto. Si el coordinador te la devuelve, se abre otra vez.</p>
     @elseif (! $activo)
-        <p class="nota aviso"><b>Aún no puedes registrar horas.</b> Primero el coordinador debe aprobar tu <a href="{{ route('sse.proyecto') }}">proyecto de trabajo</a>.</p>
+        <p class="nota aviso"><b>Aún no puedes registrar horas.</b> Primero el coordinador debe aprobar tu <a href="{{ route('sse.proyecto', ['proyecto' => $proyecto?->id]) }}">proyecto de trabajo</a>.</p>
     @elseif ($errors->has('proyecto'))
         <p class="nota mal" role="alert">{{ $errors->first('proyecto') }}</p>
     @endif
@@ -52,6 +54,7 @@
     <div class="dos">
         <form class="hoja pila media" id="form-registro" method="POST" action="{{ route('sse.registro.guardar') }}" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="proyecto_id" value="{{ $proyecto?->id }}">
             <header><h2>Nuevo registro</h2></header>
 
             <div class="pila junta">
@@ -79,8 +82,8 @@
         <section class="hoja">
             <header>
                 <nav class="pestanas" aria-label="Hojas del registro">
-                    <a href="{{ route('sse.registro') }}" @if (! $esAmbiental) aria-current="page" @endif>Control general</a>
-                    <a href="{{ route('sse.registro', ['pestana' => 'ambiental']) }}" @if ($esAmbiental) aria-current="page" @endif>Medio ambiente ({{ config('horas-sociales.porcentaje_ambiental') }} %)</a>
+                    <a href="{{ route('sse.registro', ['proyecto' => $proyecto?->id]) }}" @if (! $esAmbiental) aria-current="page" @endif>Control general</a>
+                    <a href="{{ route('sse.registro', ['proyecto' => $proyecto?->id, 'pestana' => 'ambiental']) }}" @if ($esAmbiental) aria-current="page" @endif>Medio ambiente ({{ config('horas-sociales.porcentaje_ambiental') }} %)</a>
                 </nav>
             </header>
             @if ($esAmbiental && $resumen->metaAmbiental)

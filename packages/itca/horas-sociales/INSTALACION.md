@@ -257,7 +257,8 @@ Cuando el profesor aprueba o no, **la aplicación del profesor** escribe el resu
 ### 9.1 Qué lee la aplicación del profesor
 
 - `sse_estudiantes`: datos del estudiante. Se enlaza con el usuario por `carnet`.
-- `sse_proyectos`: el proyecto. Se usa el **más reciente** de cada estudiante (`latest('id')`).
+- `sse_proyectos`: los proyectos. Un estudiante puede tener **varios** (proyectos pequeños que juntos suman la meta);
+  cada uno tiene su registro diario y su hoja de finalización.
 - `sse_registros`: cada día de horas. Campos: `proyecto_id`, `fecha`, `horas`, `tipo` (`general` o `ambiental`), `estado`, `actividad`.
   El estudiante se obtiene por el proyecto (`sse_proyectos.estudiante_id`).
 - `sse_evidencias`: fotos. Campo `ruta` (dentro del disco de fotos) y `nombre_original`.
@@ -297,8 +298,7 @@ El comentario es **obligatorio** al no aprobar o devolver (máximo 500 letras en
 - Aprobar: `estado = aprobado`. No aprobar: `estado = rechazado` con comentario.
 - **Obligatorio:** dentro de una transacción, bloquear la fila del proyecto (`lockForUpdate`) y revisar su estado
   después del bloqueo; o escribir con la condición en el mismo `update` (`... where estado = 'enviado'`).
-  El estudiante puede regresar el proyecto a borrador en ese mismo instante ("Editar y volver a enviar"); sin esto,
-  quedaría aprobado un proyecto que el estudiante está editando.
+  Así el mismo proyecto no se resuelve dos veces (por ejemplo, desde dos pestañas).
 
 **Registro diario (`sse_registros`)**
 
@@ -426,9 +426,6 @@ las mismas carpetas que las fotos viejas: al eliminar un registro nuevo se borra
 
 ## Límites conocidos
 
-- Eliminar un registro revisa R13 sin bloquear al estudiante. Si la hoja se envía en ese mismo instante, la fecha
-  puede dejar de coincidir (R8). El profesor tendría que devolverla.
-- Las pantallas del estudiante trabajan con su proyecto más reciente.
 - La vista del profesor del módulo se hizo para pruebas. Para producción, se usa la aplicación del profesor.
 - Las pruebas automáticas de `packages/itca/horas-sociales/tests/` dependen del proyecto de pruebas.
   **No son parte de la instalación**.
