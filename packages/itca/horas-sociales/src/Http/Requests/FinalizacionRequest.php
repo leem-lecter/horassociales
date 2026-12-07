@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Proyecto;
+use Itca\HorasSociales\Support\ProyectoElegido;
 
 /**
  * Validación de la hoja de finalización (FBSSE-003).
@@ -51,10 +52,10 @@ class FinalizacionRequest extends FormRequest
         return $this->estudiante;
     }
 
-    /** Proyecto actual: el más reciente, igual que en "Proyecto de trabajo" y "Registro diario". */
+    /** Proyecto elegido en la pantalla (campo proyecto_id); sin él, el aprobado más reciente. */
     public function proyecto(): ?Proyecto
     {
-        return $this->proyecto ??= $this->estudiante()?->proyectos()->latest('id')->first();
+        return $this->proyecto ??= ProyectoElegido::de($this->estudiante(), $this->input('proyecto_id'), preferirAprobado: true);
     }
 
     protected function prepareForValidation(): void

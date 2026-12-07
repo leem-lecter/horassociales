@@ -72,7 +72,7 @@ class FinalizacionTest extends TestCase
 
         $this->enviar()
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('sse.finalizacion'))
+            ->assertRedirect(route('sse.finalizacion', ['proyecto' => $this->proyecto->id]))
             ->assertSessionHas('sse_aviso');
 
         $finalizacion = Finalizacion::sole();

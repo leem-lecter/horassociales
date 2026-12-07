@@ -19,7 +19,6 @@ use Itca\HorasSociales\Http\Controllers\ReglasController;
 // M3 · Proyecto de trabajo (FBSSE-001)
 Route::get('proyecto', [ProyectoController::class, 'editar'])->middleware('sse.estudiante')->name('proyecto');
 Route::post('proyecto', [ProyectoController::class, 'guardar'])->name('proyecto.guardar');
-Route::post('proyecto/reabrir', [ProyectoController::class, 'reabrir'])->name('proyecto.reabrir');
 
 // M5 · Finalización (FBSSE-003) y Reglas
 Route::get('finalizacion', [FinalizacionController::class, 'editar'])->middleware('sse.estudiante')->name('finalizacion');

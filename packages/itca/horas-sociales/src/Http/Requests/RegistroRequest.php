@@ -12,6 +12,7 @@ use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Rules\DiaHabil;
 use Itca\HorasSociales\Support\Fechas;
+use Itca\HorasSociales\Support\ProyectoElegido;
 
 /**
  * Validación del registro diario (FBSSE-002).
@@ -47,10 +48,10 @@ class RegistroRequest extends FormRequest
         return $this->estudiante;
     }
 
-    /** Proyecto actual del estudiante: el más reciente, igual que en "Proyecto de trabajo". */
+    /** Proyecto elegido en la pantalla (campo proyecto_id); sin él, el aprobado más reciente. */
     public function proyecto(): ?Proyecto
     {
-        return $this->proyecto ??= $this->estudiante()?->proyectos()->latest('id')->first();
+        return $this->proyecto ??= ProyectoElegido::de($this->estudiante(), $this->input('proyecto_id'), preferirAprobado: true);
     }
 
     protected function prepareForValidation(): void

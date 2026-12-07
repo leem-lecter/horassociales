@@ -9,6 +9,7 @@ use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Registro;
+use Itca\HorasSociales\Support\ProyectoElegido;
 
 /**
  * Hoja de finalización (FBSSE-003).
@@ -24,7 +25,7 @@ class FinalizacionController extends Controller
             return view('horas-sociales::sin-perfil', ['esProfesor' => Gate::allows('sse-revisar')]);
         }
 
-        $proyecto = $estudiante->proyectos()->latest('id')->first();
+        $proyecto = ProyectoElegido::de($estudiante, $request->query('proyecto'), preferirAprobado: true);
         $finalizacion = $proyecto?->finalizacion;
         $puede = (bool) $proyecto?->permiteRegistrarHoras();
         $ultimo = $proyecto?->ultimoDiaRegistrado();
@@ -32,6 +33,7 @@ class FinalizacionController extends Controller
         return view('horas-sociales::finalizacion', [
             'estudiante' => $estudiante,
             'proyecto' => $proyecto,
+            'proyectos' => $estudiante->proyectos()->latest('id')->get(['id', 'institucion', 'estado']),
             'finalizacion' => $finalizacion,
             'puede' => $puede,
             'editable' => $puede && (! $finalizacion || $finalizacion->editable()),
@@ -54,11 +56,13 @@ class FinalizacionController extends Controller
             $request->enviando(),
         );
 
+        $volver = redirect()->route('sse.finalizacion', ['proyecto' => $request->proyecto()->id]);
+
         if ($motivo) {
-            return redirect()->route('sse.finalizacion')->with('sse_error', $motivo);
+            return $volver->with('sse_error', $motivo);
         }
 
-        return redirect()->route('sse.finalizacion')->with('sse_aviso', $request->enviando()
+        return $volver->with('sse_aviso', $request->enviando()
             ? 'Hoja de finalización enviada al coordinador. Tu registro diario de este proyecto quedó cerrado.'
             : 'Borrador guardado.');
     }

@@ -118,7 +118,7 @@ Cada regla se revisa en el servidor, aunque la pantalla también avise antes.
 | R7 | Los registros de medio ambiente piden al menos una foto | Registro diario |
 | R8 | La fecha de finalización la pone el servidor al enviar la hoja: el último día con horas del proyecto (sin contar rechazados) | Finalización y revisión del profesor |
 | R9 | Fecha límite de entrega: 6 meses después de la fecha de finalización | Finalización |
-| R10 | Un proyecto enviado o aprobado no se edita. "Editar y volver a enviar" lo regresa a borrador sin perder datos (si estaba aprobado, deja de permitir registrar horas) | Proyecto de trabajo |
+| R10 | Un proyecto enviado o aprobado ya no se edita. Uno no aprobado se corrige y se envía otra vez. Se empieza otro proyecto cuando ninguno está en borrador ni en revisión | Proyecto de trabajo |
 | R11 | Un registro aprobado no se edita ni se borra | Registro diario |
 | R12 | Solo el profesor aprueba o no aprueba. Al no aprobar, el comentario es obligatorio | Vista del módulo o aplicación del profesor |
 | R13 | Con la hoja de finalización enviada o aprobada no se agregan ni se borran registros. Si el profesor la devuelve, el registro se abre otra vez | Registro diario y finalización |
@@ -146,8 +146,6 @@ La pantalla de Reglas las recuerda al estudiante.
 
 ## Limitaciones conocidas
 
-- **Proyecto más reciente:** las pantallas trabajan con el proyecto más reciente del estudiante. Si hay varios
-  proyectos, las pantallas no muestran una lista para elegir.
 - **Periodos manuales:** no hay pantalla para agregarlos. Se hacen directamente en la tabla.
 - **Vista del profesor:** la pantalla de revisión del módulo se hizo para pruebas. En producción, el profesor aprueba
   desde su propia aplicación.

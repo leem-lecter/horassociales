@@ -31,6 +31,8 @@
         <p class="bajada">Se llena cuando terminas tu servicio social en la institución. Las fechas deben ser las mismas que aparecen en tu proyecto y en tu registro diario.</p>
     </div>
 
+    @include('horas-sociales::partials.selector-proyecto', ['ruta' => 'sse.finalizacion'])
+
     @if (session('sse_aviso'))
         <p class="nota ok" role="status">{{ session('sse_aviso') }}</p>
     @endif
@@ -39,7 +41,7 @@
     @endif
 
     @if (! $puede)
-        <p class="nota aviso"><b>Todavía no puedes llenar esta hoja.</b> Primero el coordinador debe aprobar tu <a href="{{ route('sse.proyecto') }}">proyecto de trabajo</a>.</p>
+        <p class="nota aviso"><b>Todavía no puedes llenar esta hoja.</b> Primero el coordinador debe aprobar tu <a href="{{ route('sse.proyecto', ['proyecto' => $proyecto?->id]) }}">proyecto de trabajo</a>.</p>
     @elseif ($errors->has('proyecto'))
         <p class="nota mal" role="alert">{{ $errors->first('proyecto') }}</p>
     @endif
@@ -71,6 +73,7 @@
     @if ($editable)
         <form class="pila" method="POST" action="{{ route('sse.finalizacion.guardar') }}">
         @csrf
+        <input type="hidden" name="proyecto_id" value="{{ $proyecto?->id }}">
     @else
         <div class="pila">
     @endif

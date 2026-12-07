@@ -8,21 +8,19 @@ use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Testing\TestResponse;
 use Itca\HorasSociales\Database\Seeders\DatosDePruebaSeeder;
-use Itca\HorasSociales\Http\Controllers\ProyectoController;
+use Itca\HorasSociales\Actions\GuardarProyecto;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
  * M7 · Protecciones antes de entregar: los datos de prueba no se cargan en otra aplicación
- * y el proyecto no se reabre con la hoja de finalización enviada.
+ * y un proyecto aprobado ya no se edita.
  *
  *   php artisan test --filter=ProteccionesEntregaTest
  */
@@ -64,76 +62,29 @@ class ProteccionesEntregaTest extends TestCase
         $this->assertDatabaseCount('sse_finalizaciones', 1);
     }
 
-    #[DataProvider('hojasQueBloquean')]
-    public function test_no_se_reabre_el_proyecto_con_la_hoja_enviada_o_aprobada(string $estadoHoja): void
+    public function test_un_proyecto_aprobado_ya_no_se_edita(): void
     {
-        $proyecto = $this->proyectoConHoja($estadoHoja);
-
-        $this->post(route('sse.proyecto.reabrir'))
-            ->assertRedirect(route('sse.proyecto'))
-            ->assertSessionHas('sse_error', ProyectoController::MENSAJE_HOJA_ENVIADA);
-
-        $this->assertSame(Proyecto::APROBADO, $proyecto->refresh()->estado);
-        $this->get(route('sse.proyecto'))
-            ->assertSee(ProyectoController::MENSAJE_HOJA_ENVIADA)
-            ->assertDontSee('Editar y volver a enviar');
-    }
-
-    public static function hojasQueBloquean(): array
-    {
-        return [[Finalizacion::ENVIADO], [Finalizacion::APROBADO]];
-    }
-
-    #[DataProvider('hojasQueDejanEditar')]
-    public function test_se_reabre_si_la_hoja_es_borrador_o_fue_devuelta(string $estadoHoja): void
-    {
-        $proyecto = $this->proyectoConHoja($estadoHoja);
-
-        $this->get(route('sse.proyecto'))->assertSee('Editar y volver a enviar');
-        $this->post(route('sse.proyecto.reabrir'))->assertSessionHas('sse_aviso');
-
-        $this->assertSame(Proyecto::BORRADOR, $proyecto->refresh()->estado);
-    }
-
-    public static function hojasQueDejanEditar(): array
-    {
-        return [[Finalizacion::BORRADOR], [Finalizacion::RECHAZADO]];
-    }
-
-    #[DataProvider('proyectosEditablesConHojaEnviada')]
-    public function test_con_la_hoja_enviada_no_se_guarda_aunque_el_proyecto_no_este_aprobado(string $estadoProyecto): void
-    {
-        $proyecto = $this->proyectoConHoja(Finalizacion::ENVIADO);
-        $proyecto->forceFill(['estado' => $estadoProyecto])->save();
+        $proyecto = $this->proyectoConHoja(Finalizacion::BORRADOR);
 
         $this->get(route('sse.proyecto'))
-            ->assertSee(ProyectoController::MENSAJE_HOJA_ENVIADA)
-            ->assertDontSee('Guardar borrador')
-            ->assertDontSee('Editar y volver a enviar');
-        $this->guardarBorradorDelProyecto()
-            ->assertSessionHas('sse_error', ProyectoController::MENSAJE_HOJA_ENVIADA);
+            ->assertDontSee('Editar y volver a enviar')
+            ->assertDontSee('Guardar borrador');
+        $this->post(route('sse.proyecto.guardar'), [
+            'accion' => 'borrador', 'proyecto_id' => $proyecto->id, 'nombre' => 'Ana Martínez', 'institucion' => 'Otra institución',
+        ])->assertSessionHasErrors(['proyecto' => GuardarProyecto::NO_EDITABLE]);
 
         $this->assertSame('Centro Escolar de prueba', $proyecto->refresh()->institucion);
+        $this->assertSame(Proyecto::APROBADO, $proyecto->estado);
     }
 
-    public static function proyectosEditablesConHojaEnviada(): array
+    public function test_ya_no_existe_la_ruta_para_reabrir_el_proyecto(): void
     {
-        return [[Proyecto::BORRADOR], [Proyecto::RECHAZADO]];
+        $this->proyectoConHoja(Finalizacion::BORRADOR);
+
+        $this->post('/'.config('horas-sociales.prefijo').'/proyecto/reabrir')->assertNotFound();
     }
 
     /* ---------- Dos acciones a la vez: algo cambia después de validar y antes de guardar ---------- */
-
-    public function test_no_se_guarda_el_proyecto_si_la_hoja_se_envia_en_ese_instante(): void
-    {
-        $proyecto = $this->proyectoConHoja(Finalizacion::BORRADOR);
-        $proyecto->forceFill(['estado' => Proyecto::BORRADOR])->save();
-        $this->alEmpezarAGuardar(fn () => Finalizacion::query()->update(['estado' => Finalizacion::ENVIADO]));
-
-        $this->guardarBorradorDelProyecto()
-            ->assertSessionHas('sse_error', ProyectoController::MENSAJE_HOJA_ENVIADA);
-
-        $this->assertSame('Centro Escolar de prueba', $proyecto->refresh()->institucion);
-    }
 
     public function test_no_se_guarda_la_hoja_si_el_proyecto_se_reabre_en_ese_instante(): void
     {
@@ -168,13 +119,6 @@ class ProteccionesEntregaTest extends TestCase
         ])->assertSessionHasErrors(['proyecto' => RegistroRequest::MENSAJE_R1]);
 
         $this->assertDatabaseCount('sse_registros', 0);
-    }
-
-    private function guardarBorradorDelProyecto(): TestResponse
-    {
-        return $this->post(route('sse.proyecto.guardar'), [
-            'accion' => 'borrador', 'nombre' => 'Ana Martínez', 'institucion' => 'Otra institución',
-        ]);
     }
 
     /** Simula otra petición que cambia los datos justo cuando esta empieza a guardar. */
