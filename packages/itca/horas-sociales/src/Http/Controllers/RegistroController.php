@@ -1,30 +1,29 @@
 <?php
 
+/*
+ Pantalla del registro diario de la hoja FBSSE 002
+ El estudiante anota cada día de servicio social y queda en revisión hasta que el
+ coordinador lo aprueba o no
+ Puede borrar los registros que no estén aprobados mientras no envíe la hoja de finalización
+*/
+
 namespace Itca\HorasSociales\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Actions\BorrarRegistro;
+use Itca\HorasSociales\Actions\GuardarRegistro;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Evidencia;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
-use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Support\Fechas;
 use Itca\HorasSociales\Support\ProyectoElegido;
 use Itca\HorasSociales\Support\Resumen;
 
-/**
- * Registro diario (FBSSE-002).
- * El estudiante anota cada día de servicio social; queda "pendiente" hasta que el
- * profesor lo revisa (M6). Los registros no aprobados se pueden borrar (R11).
- * Con la hoja de finalización enviada, el registro del proyecto queda cerrado (R13).
- */
 class RegistroController extends Controller
 {
     public function index(Request $request)
@@ -37,14 +36,14 @@ class RegistroController extends Controller
         $pestana = $request->query('pestana') === Registro::AMBIENTAL ? Registro::AMBIENTAL : Registro::GENERAL;
         $proyecto = ProyectoElegido::de($estudiante, $request->query('proyecto'), preferirAprobado: true);
 
-        // La hoja en papel es por proyecto: la tabla muestra los registros del proyecto actual.
+        /* La hoja en papel es por proyecto y por eso la tabla solo muestra los registros del proyecto elegido */
         $registros = $proyecto
             ? $proyecto->registros()->with('evidencias')->where('tipo', $pestana)->orderBy('fecha')->orderBy('id')->get()
             : collect();
 
         $hoy = Fechas::hoy();
-        $inicio = $proyecto?->fecha_inicio?->format('Y-m-d');
-        // R13: con la hoja de finalización enviada o aprobada, el registro queda cerrado.
+        $anioActual = (int) substr($hoy, 0, 4);
+        $anioInicio = $proyecto?->fecha_inicio?->year ?? $anioActual;
         $cerrado = (bool) $proyecto?->registroCerrado();
 
         return view('horas-sociales::registro', [
@@ -55,115 +54,37 @@ class RegistroController extends Controller
             'cerrado' => $cerrado,
             'pestana' => $pestana,
             'registros' => $registros,
+            'totalHoras' => $registros->where('estado', '!=', Registro::RECHAZADO)->sum('horas'),
             'resumen' => Resumen::de($estudiante),
             'hoy' => $hoy,
-            'inicio' => $inicio,
+            'inicio' => $proyecto?->fecha_inicio?->format('Y-m-d'),
             'periodos' => PeriodoNoHabil::paraPantalla(),
-            // Años que muestra "Ver días no hábiles": desde el inicio del proyecto hasta hoy (máximo 2).
-            'anios' => range(max((int) substr($inicio ?? $hoy, 0, 4), (int) substr($hoy, 0, 4) - 1), (int) substr($hoy, 0, 4)),
-            // R2 en pantalla: horas que ya tiene cada día, entre todos sus proyectos y sin los rechazados.
-            'horasPorDia' => $estudiante->registros()->vigentes()->get(['fecha', 'horas'])
-                ->groupBy(fn (Registro $r) => $r->fecha->format('Y-m-d'))
-                ->map(fn ($dia) => $dia->sum('horas'))
-                ->all(),
-            // El envío pesaba más de lo que acepta PHP (ver HorasSocialesServiceProvider).
+            /* Ver días no hábiles muestra desde el año de inicio del proyecto hasta este año con un máximo de dos */
+            'anios' => range(max($anioInicio, $anioActual - 1), $anioActual),
+            /* El ServiceProvider regresa aquí con error fotos cuando el envío pesa más de lo que acepta PHP */
             'envioMuyPesado' => $request->query('error') === 'fotos',
         ]);
     }
 
-    public function guardar(RegistroRequest $request)
+    public function guardar(RegistroRequest $request, GuardarRegistro $guardarRegistro)
     {
-        $estudiante = $request->estudiante();
-        $proyecto = $request->proyecto();
-        $datos = $request->validated();
+        $datos = $request->safe()->only(['fecha', 'actividad', 'horas', 'tipo']);
         $fotos = $datos['tipo'] === Registro::AMBIENTAL ? $request->file('fotos', []) : [];
-        $disco = Storage::disk(config('horas-sociales.disco_evidencias'));
-        $carpeta = null;
+        $proyecto = $request->proyecto();
 
-        try {
-            DB::transaction(function () use ($estudiante, $proyecto, $datos, $fotos, &$carpeta) {
-                // Bloquea al estudiante mientras suma: dos envíos seguidos no pasan juntos el límite.
-                $estudiante->bloquear();
-                $this->revisarReglas($estudiante, $proyecto, $datos);
+        $guardarRegistro($request->estudiante(), $proyecto, $datos, $fotos);
 
-                $registro = $this->crearRegistro($proyecto, $datos);
-                $carpeta = $registro->carpetaEvidencias();
-                $this->guardarFotos($registro, $fotos, $carpeta);
-            });
-        } catch (\Throwable $e) {
-            // Si algo falló después de guardar fotos, no quedan archivos sueltos.
-            if ($carpeta) {
-                $disco->deleteDirectory($carpeta);
-            }
-            throw $e;
-        }
+        $aviso = match (count($fotos)) {
+            0 => 'Registro enviado a revisión.',
+            1 => 'Registro enviado a revisión con 1 foto.',
+            default => 'Registro enviado a revisión con '.count($fotos).' fotos.',
+        };
 
         return redirect()->route('sse.registro', ['proyecto' => $proyecto->id, 'pestana' => $datos['tipo']])
-            ->with('sse_aviso', self::avisoEnviado(count($fotos)));
+            ->with('sse_aviso', $aviso);
     }
 
-    /** R1, R13 y R2 revisados de nuevo ya con el estudiante bloqueado. */
-    private function revisarReglas(Estudiante $estudiante, Proyecto $proyecto, array $datos): void
-    {
-        /* La regla R1 otra vez porque el proyecto pudo cambiar de estado en este instante */
-        if (! $proyecto->refresh()->permiteRegistrarHoras()) {
-            throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R1]);
-        }
-
-        // R13: la hoja de finalización pudo enviarse en este instante.
-        if ($proyecto->registroCerrado()) {
-            throw ValidationException::withMessages(['proyecto' => RegistroRequest::MENSAJE_R13]);
-        }
-
-        // R2: máximo 8 horas por día, entre todos sus proyectos y sin contar los rechazados.
-        $max = (int) config('horas-sociales.max_horas_por_dia');
-        $ya = (int) Registro::delEstudiante($estudiante->id)
-            ->whereDate('fecha', $datos['fecha'])
-            ->vigentes()
-            ->sum('horas');
-
-        if ($ya + (int) $datos['horas'] > $max) {
-            throw ValidationException::withMessages(['horas' => self::mensajeR2($datos['fecha'], $ya, $max)]);
-        }
-    }
-
-    private function crearRegistro(Proyecto $proyecto, array $datos): Registro
-    {
-        $registro = $proyecto->registros()->make([
-            'fecha' => $datos['fecha'],
-            'actividad' => $datos['actividad'],
-            'horas' => (int) $datos['horas'],
-            'tipo' => $datos['tipo'],
-        ]);
-        $registro->forceFill(['estado' => Registro::ENVIADO])->save();
-
-        return $registro;
-    }
-
-    /** R7: fotos de evidencia, en el disco privado. */
-    private function guardarFotos(Registro $registro, array $fotos, string $carpeta): void
-    {
-        foreach ($fotos as $foto) {
-            $ruta = $foto->store($carpeta, ['disk' => config('horas-sociales.disco_evidencias')]);
-            if (! $ruta) {
-                // Sin espacio o sin permiso de escritura: se deshace todo el registro.
-                throw new \RuntimeException("No se pudo guardar la foto en {$carpeta}.");
-            }
-            $registro->evidencias()->create([
-                'ruta' => $ruta,
-                'nombre_original' => mb_substr($foto->getClientOriginalName(), 0, 255),
-            ]);
-        }
-    }
-
-    private static function avisoEnviado(int $fotos): string
-    {
-        return $fotos
-            ? 'Registro enviado a revisión con '.$fotos.($fotos === 1 ? ' foto.' : ' fotos.')
-            : 'Registro enviado a revisión.';
-    }
-
-    /** Borra un registro propio que no esté aprobado, con sus fotos (R11). */
+    /* R11 borra un registro propio que no esté aprobado junto con sus fotos */
     public function borrar(Request $request, Registro $registro, BorrarRegistro $borrarRegistro)
     {
         $estudiante = $this->estudiante($request);
@@ -175,7 +96,7 @@ class RegistroController extends Controller
             ->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
     }
 
-    /** Muestra una foto de evidencia. Solo la ven el estudiante dueño y el profesor. */
+    /* Muestra una foto de evidencia que solo ven el estudiante dueño y el profesor */
     public function foto(Request $request, Registro $registro, Evidencia $evidencia)
     {
         abort_unless((int) $evidencia->registro_id === (int) $registro->id, 404);
@@ -190,23 +111,12 @@ class RegistroController extends Controller
 
         return $disco->response($evidencia->ruta, $evidencia->nombre_original, [
             'Cache-Control' => 'private, max-age=3600',
-            'X-Content-Type-Options' => 'nosniff',   // el navegador la trata solo como imagen
+            'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    /** Mensaje de R2, también lo arma la pantalla para el aviso inmediato. */
-    public static function mensajeR2(string $fecha, int $ya, int $max): string
-    {
-        $dia = 'El '.Fechas::larga($fecha).' ya tiene '.$ya.' h registradas';
-
-        return $ya >= $max
-            ? $dia.': es el máximo de '.$max.' por día.'
-            : $dia.'. Puedes agregar hasta '.($max - $ya).' h (máximo '.$max.' por día).';
     }
 
     private function estudiante(Request $request): ?Estudiante
     {
         return Gate::allows('sse-revisar') ? null : Estudiante::delUsuario($request->user());
     }
-
 }

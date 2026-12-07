@@ -48,10 +48,12 @@ class HorasSocialesServiceProvider extends ServiceProvider
             });
         }
 
-        // Si el envío del registro diario pesa más de lo que acepta PHP (post_max_size),
-        // Laravel lo corta antes de llegar al módulo. En vez de la página de error,
-        // vuelve al registro con un aviso. (La sesión aún no existe en ese punto,
-        // por eso el aviso va en la dirección: ?error=fotos.)
+        /*
+         Si las fotos del registro diario pesan más de lo que acepta PHP en post max size
+         Laravel corta el envío antes de llegar al módulo y mostraría una página de error
+         En su lugar vuelve al registro con un aviso que va en la dirección porque en ese
+         momento todavía no existe la sesión
+        */
         $this->callAfterResolving(ExceptionHandler::class, function ($handler) {
             if (! method_exists($handler, 'renderable')) {
                 return;

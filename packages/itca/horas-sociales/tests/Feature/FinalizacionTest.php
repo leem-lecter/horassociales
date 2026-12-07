@@ -8,8 +8,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
+use Itca\HorasSociales\Actions\GuardarRegistro;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
-use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
@@ -247,7 +247,7 @@ class FinalizacionTest extends TestCase
         $this->registro();
         $this->finalizacion($estado);
 
-        $this->registrarHoras()->assertSessionHasErrors(['proyecto' => RegistroRequest::MENSAJE_R13]);
+        $this->registrarHoras()->assertSessionHasErrors(['proyecto' => GuardarRegistro::HOJA_ENVIADA]);
         $this->assertDatabaseCount('sse_registros', 1);
     }
 
