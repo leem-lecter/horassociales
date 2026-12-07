@@ -5,7 +5,7 @@
 @section('sse-contenido')
     @php
         $estados = [
-            'pendiente' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
+            'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
             'borrador' => ['', 'Borrador'], 'enviado' => ['aviso', 'Enviado, en revisión'],
         ];
         $fecha = fn ($f) => $f ? $f->locale('es')->isoFormat('D MMM YYYY') : '—';

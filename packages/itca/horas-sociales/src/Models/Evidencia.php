@@ -1,21 +1,17 @@
 <?php
 
+/* Foto de evidencia de un registro de medio ambiente */
+
 namespace Itca\HorasSociales\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Una foto de evidencia de un registro de medio ambiente (R7). */
 class Evidencia extends Model
 {
-    protected $table = 'sse_registro_evidencias';
+    protected $table = 'sse_evidencias';
 
-    protected $guarded = ['id', 'created_at', 'updated_at'];
-
-    protected function casts(): array
-    {
-        return ['bytes' => 'integer'];
-    }
+    protected $fillable = ['ruta', 'nombre_original'];
 
     public function registro(): BelongsTo
     {

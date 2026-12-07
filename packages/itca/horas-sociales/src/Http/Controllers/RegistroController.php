@@ -83,7 +83,7 @@ class RegistroController extends Controller
                 $estudiante->bloquear();
                 $this->revisarReglas($estudiante, $proyecto, $datos);
 
-                $registro = $this->crearRegistro($estudiante, $proyecto, $datos);
+                $registro = $this->crearRegistro($proyecto, $datos);
                 $carpeta = $registro->carpetaEvidencias();
                 $this->guardarFotos($registro, $fotos, $carpeta);
             });
@@ -114,7 +114,7 @@ class RegistroController extends Controller
 
         // R2: máximo 8 horas por día, entre todos sus proyectos y sin contar los rechazados.
         $max = (int) config('horas-sociales.max_horas_por_dia');
-        $ya = (int) Registro::where('estudiante_id', $estudiante->id)
+        $ya = (int) Registro::delEstudiante($estudiante->id)
             ->whereDate('fecha', $datos['fecha'])
             ->vigentes()
             ->sum('horas');
@@ -124,16 +124,17 @@ class RegistroController extends Controller
         }
     }
 
-    private function crearRegistro(Estudiante $estudiante, Proyecto $proyecto, array $datos): Registro
+    private function crearRegistro(Proyecto $proyecto, array $datos): Registro
     {
-        return $proyecto->registros()->create([
-            'estudiante_id' => $estudiante->id,
+        $registro = $proyecto->registros()->make([
             'fecha' => $datos['fecha'],
             'actividad' => $datos['actividad'],
             'horas' => (int) $datos['horas'],
             'tipo' => $datos['tipo'],
-            'estado' => Registro::PENDIENTE,
         ]);
+        $registro->forceFill(['estado' => Registro::ENVIADO])->save();
+
+        return $registro;
     }
 
     /** R7: fotos de evidencia, en el disco privado. */
@@ -148,7 +149,6 @@ class RegistroController extends Controller
             $registro->evidencias()->create([
                 'ruta' => $ruta,
                 'nombre_original' => mb_substr($foto->getClientOriginalName(), 0, 255),
-                'bytes' => (int) $foto->getSize(),
             ]);
         }
     }
@@ -164,7 +164,7 @@ class RegistroController extends Controller
     public function borrar(Request $request, Registro $registro)
     {
         $estudiante = $this->estudiante($request);
-        abort_unless($estudiante && (int) $registro->estudiante_id === (int) $estudiante->id, 404);
+        abort_unless($estudiante && (int) $registro->proyecto->estudiante_id === (int) $estudiante->id, 404);
 
         $volver = redirect()->route('sse.registro', ['pestana' => $registro->tipo]);
 
@@ -189,7 +189,7 @@ class RegistroController extends Controller
 
         if (! Gate::allows('sse-revisar')) {
             $estudiante = $this->estudiante($request);
-            abort_unless($estudiante && (int) $registro->estudiante_id === (int) $estudiante->id, 404);
+            abort_unless($estudiante && (int) $registro->proyecto->estudiante_id === (int) $estudiante->id, 404);
         }
 
         $disco = Storage::disk(config('horas-sociales.disco_evidencias'));

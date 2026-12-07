@@ -4,7 +4,7 @@
 
 @section('sse-contenido')
     @php
-        $estadosRegistro = ['pendiente' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado']];
+        $estadosRegistro = ['enviado' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado']];
         $estadosHoja = [
             'borrador' => ['', 'Borrador'], 'enviado' => ['aviso', 'Por revisar'],
             'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
@@ -16,10 +16,10 @@
         $dias = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
         $horario = [];
         foreach ($proyecto?->horarios ?? [] as $h) {
-            $horario[$h->dia][$h->turno] = $h->horas;
+            $horario[$h->dia][$h->turno] = $h->inicio().' a '.$h->fin();
         }
         ksort($horario);
-        $pendientesTabla = $registros->where('estado', 'pendiente');
+        $pendientesTabla = $registros->where('estado', 'enviado');
         $total = $registros->where('estado', '!=', 'rechazado')->sum('horas');
     @endphp
 
@@ -110,7 +110,7 @@
                     <thead><tr><th class="num">#</th><th>Actividad</th><th>Objetivo</th><th class="num">Duración (horas)</th></tr></thead>
                     <tbody>
                     @forelse ($proyecto->objetivos as $o)
-                        <tr><td class="num">{{ $loop->iteration }}</td><td>{{ $o->actividad }}</td><td>{{ $o->objetivo }}</td><td class="num">{{ $o->duracion }}</td></tr>
+                        <tr><td class="num">{{ $loop->iteration }}</td><td>{{ $o->actividad }}</td><td>{{ $o->objetivo }}</td><td class="num">{{ $o->duracion_horas }}</td></tr>
                     @empty
                         <tr><td colspan="4" class="gris">Sin objetivos.</td></tr>
                     @endforelse
@@ -186,7 +186,7 @@
                 @forelse ($registros as $r)
                     <tr>
                         <td>
-                            @if ($r->estado === 'pendiente')
+                            @if ($r->estado === 'enviado')
                                 <input type="checkbox" name="ids[]" value="{{ $r->id }}" form="form-lote" data-lote-item aria-label="Marcar el registro del {{ $fecha($r->fecha) }}">
                             @endif
                         </td>
@@ -208,7 +208,7 @@
                         @endif
                         <td><span class="pastilla {{ $estadosRegistro[$r->estado][0] }}">{{ $estadosRegistro[$r->estado][1] }}</span></td>
                         <td>
-                            @if ($r->estado === 'pendiente')
+                            @if ($r->estado === 'enviado')
                                 @include('horas-sociales::partials.resolver', ['accion' => route('sse.revision.registro', $r)])
                             @elseif ($cerrado)
                                 <span class="gris">—</span>
@@ -251,9 +251,9 @@
             <dl class="datos">
                 <div><dt>Fecha de finalización</dt><dd>{{ $fecha($finalizacion->fecha_finalizacion) }}</dd></div>
                 <div><dt>Entrega la documentación hasta</dt><dd>{{ $fecha($finalizacion->fechaLimiteEntrega()) }}</dd></div>
-                <div><dt>Dirección de la institución</dt><dd>{{ $v($finalizacion->direccion_institucion) }}</dd></div>
-                <div><dt>Teléfonos de la institución</dt><dd>{{ $v($finalizacion->telefonos_institucion) }}</dd></div>
-                <div><dt>Correo institucional</dt><dd>{{ $v($finalizacion->correo_institucional) }}</dd></div>
+                <div><dt>Dirección de la institución</dt><dd>{{ $v($finalizacion->institucion_direccion) }}</dd></div>
+                <div><dt>Teléfono de la institución</dt><dd>{{ $v($finalizacion->institucion_telefono) }}</dd></div>
+                <div><dt>Correo institucional</dt><dd>{{ $v($finalizacion->institucion_correo) }}</dd></div>
                 <div><dt>Enviada</dt><dd>{{ $momento($finalizacion->enviado_at) }}</dd></div>
             </dl>
             @if (filled($finalizacion->observaciones))

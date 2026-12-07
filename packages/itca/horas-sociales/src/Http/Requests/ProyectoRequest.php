@@ -91,12 +91,13 @@ class ProyectoRequest extends FormRequest
             'objetivos' => [$this->enviando() ? 'required' : 'nullable', 'array', 'max:10'],
             'objetivos.*.actividad' => $texto(255),
             'objetivos.*.objetivo' => $texto(255),
-            'objetivos.*.duracion' => [$req, 'integer', 'between:1,2000'],   // en horas
+            'objetivos.*.duracion_horas' => [$req, 'integer', 'between:1,2000'],   // en horas
 
             // Sección 4: horario, lugar y declaración
             'horario' => ['nullable', 'array'],
-            // "08:00 a 12:00": reloj de 12 horas en cada fila (AM o PM), sin otros símbolos.
-            'horario.*.*' => ['nullable', 'string', 'regex:/^(0?\d|1[0-2]):[0-5]\d a (0?\d|1[0-2]):[0-5]\d$/'],
+            'horario.*.*' => ['nullable', 'array'],
+            'horario.*.*.inicio' => ['nullable', 'date_format:H:i', 'required_with:horario.*.*.fin'],
+            'horario.*.*.fin' => ['nullable', 'date_format:H:i', 'required_with:horario.*.*.inicio', 'after:horario.*.*.inicio'],
             'lugar_ejecucion' => $texto(255),
             'declaracion_aceptada' => $this->enviando() ? ['accepted'] : ['nullable'],
         ];
@@ -139,14 +140,16 @@ class ProyectoRequest extends FormRequest
             'max' => 'Es demasiado largo: máximo :max caracteres.',
             'digits' => 'Escribe solo números: :digits cifras.',
             'anio_academico.digits' => 'Escribe el año con 4 cifras, por ejemplo 2026.',
-            'horario.*.*.regex' => 'Escribe el horario como 08:00 a 12:00.',
-            'objetivos.*.duracion.integer' => 'Escribe solo el número de horas.',
-            'objetivos.*.duracion.between' => 'Escribe de 1 a 2000 horas.',
+            'horario.*.*.*.date_format' => 'Elige una hora válida.',
+            'horario.*.*.*.required_with' => 'Escribe la hora de inicio y la de fin.',
+            'horario.*.*.fin.after' => 'La hora de fin debe ser mayor que la de inicio.',
+            'objetivos.*.duracion_horas.integer' => 'Escribe solo el número de horas.',
+            'objetivos.*.duracion_horas.between' => 'Escribe de 1 a 2000 horas.',
             'objetivos.required' => 'Escribe al menos una actividad con su objetivo y duración.',
             'objetivos.max' => 'Puedes poner hasta 10 actividades.',
             'objetivos.*.actividad.required' => 'Falta la actividad de esta fila.',
             'objetivos.*.objetivo.required' => 'Falta el objetivo de esta fila.',
-            'objetivos.*.duracion.required' => 'Falta la duración de esta fila.',
+            'objetivos.*.duracion_horas.required' => 'Falta la duración de esta fila.',
             'declaracion_aceptada.accepted' => 'Marca la declaración para poder enviar el proyecto.',
         ];
     }
@@ -174,11 +177,10 @@ class ProyectoRequest extends FormRequest
     {
         return collect($this->validated('objetivos') ?? [])
             ->values()
-            ->map(fn ($fila, $i) => [
-                'orden' => $i + 1,
+            ->map(fn ($fila) => [
                 'actividad' => $fila['actividad'] ?? '',
                 'objetivo' => $fila['objetivo'] ?? '',
-                'duracion' => (string) ($fila['duracion'] ?? ''),
+                'duracion_horas' => (int) ($fila['duracion_horas'] ?? 0),
             ])
             ->all();
     }
@@ -191,9 +193,10 @@ class ProyectoRequest extends FormRequest
 
         foreach (array_keys(ProyectoHorario::DIAS) as $dia) {
             foreach (array_keys(ProyectoHorario::TURNOS) as $turno) {
-                $horas = trim((string) ($horario[$dia][$turno] ?? ''));
-                if ($horas !== '') {
-                    $filas[] = ['dia' => $dia, 'turno' => $turno, 'horas' => $horas];
+                $inicio = $horario[$dia][$turno]['inicio'] ?? null;
+                $fin = $horario[$dia][$turno]['fin'] ?? null;
+                if ($inicio && $fin) {
+                    $filas[] = ['dia' => $dia, 'turno' => $turno, 'hora_inicio' => $inicio, 'hora_fin' => $fin];
                 }
             }
         }

@@ -44,8 +44,8 @@ class FinalizacionTest extends TestCase
 
         $this->usuario = $this->crearUsuario('251234');
         $this->estudiante = Estudiante::delUsuario($this->usuario);
-        $this->estudiante->update(['tipo_carrera' => Estudiante::TECNICO]);
-        $this->proyecto = Proyecto::create([
+        $this->estudiante->forceFill(['tipo_carrera' => Estudiante::TECNICO])->save();
+        $this->proyecto = Proyecto::forceCreate([
             'estudiante_id' => $this->estudiante->id,
             'estado' => Proyecto::APROBADO,
             'institucion' => 'Centro Escolar de prueba',
@@ -78,7 +78,7 @@ class FinalizacionTest extends TestCase
         $this->assertSame(Finalizacion::ENVIADO, $finalizacion->estado);
         $this->assertSame('2026-11-18', $finalizacion->fecha_finalizacion->format('Y-m-d'));
         $this->assertNotNull($finalizacion->enviado_at);
-        $this->assertSame('22345678', $finalizacion->telefonos_institucion);   // sin espacios
+        $this->assertSame('22345678', $finalizacion->institucion_telefono);   // sin espacios
 
         // Los datos del estudiante se guardan en su perfil, sin guion en el teléfono.
         $this->estudiante->refresh();
@@ -144,13 +144,13 @@ class FinalizacionTest extends TestCase
     public function test_el_borrador_se_guarda_a_medias(): void
     {
         $this->actingAs($this->usuario)->from(route('sse.finalizacion'))
-            ->post(route('sse.finalizacion.guardar'), ['accion' => 'borrador', 'direccion_institucion' => 'Calle principal'])
+            ->post(route('sse.finalizacion.guardar'), ['accion' => 'borrador', 'institucion_direccion' => 'Calle principal'])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('sse_aviso', 'Borrador guardado.');
 
         $finalizacion = Finalizacion::sole();
         $this->assertSame(Finalizacion::BORRADOR, $finalizacion->estado);
-        $this->assertSame('Calle principal', $finalizacion->direccion_institucion);
+        $this->assertSame('Calle principal', $finalizacion->institucion_direccion);
         $this->assertNull($finalizacion->fecha_finalizacion);
     }
 
@@ -158,15 +158,15 @@ class FinalizacionTest extends TestCase
     {
         $this->registro();
 
-        $this->enviar(['direccion_institucion' => '', 'telefonos_institucion' => '123', 'correo_institucional' => 'no-es-correo'])
-            ->assertSessionHasErrors(['direccion_institucion', 'telefonos_institucion', 'correo_institucional']);
+        $this->enviar(['institucion_direccion' => '', 'institucion_telefono' => '123', 'institucion_correo' => 'no-es-correo'])
+            ->assertSessionHasErrors(['institucion_direccion', 'institucion_telefono', 'institucion_correo']);
         $this->assertDatabaseCount('sse_finalizaciones', 0);
     }
 
     public function test_r1_sin_proyecto_aprobado_no_se_finaliza(): void
     {
         $this->registro();
-        $this->proyecto->update(['estado' => Proyecto::ENVIADO]);
+        $this->proyecto->forceFill(['estado' => Proyecto::ENVIADO])->save();
 
         $this->enviar()->assertSessionHasErrors(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
         $this->assertDatabaseCount('sse_finalizaciones', 0);
@@ -190,7 +190,7 @@ class FinalizacionTest extends TestCase
     public function test_la_hoja_devuelta_se_puede_corregir_y_reenviar(): void
     {
         $this->registro();
-        $this->finalizacion(Finalizacion::RECHAZADO)->update(['comentario_coordinador' => 'Falta la dirección completa.']);
+        $this->finalizacion(Finalizacion::RECHAZADO)->forceFill(['comentario_coordinador' => 'Falta la dirección completa.'])->save();
 
         $this->actingAs($this->usuario)->get(route('sse.finalizacion'))
             ->assertOk()
@@ -302,10 +302,8 @@ class FinalizacionTest extends TestCase
 
     public function test_reglas_lista_los_dias_no_habiles_por_anio(): void
     {
-        PeriodoNoHabil::create(['nombre' => 'Día de los Difuntos', 'tipo' => PeriodoNoHabil::ASUETO,
-            'fecha_inicio' => '2026-11-02', 'fecha_fin' => '2026-11-02']);
-        PeriodoNoHabil::create(['nombre' => 'Vacaciones de fin de año', 'tipo' => PeriodoNoHabil::VACACIONES,
-            'fecha_inicio' => '2026-12-24', 'fecha_fin' => '2027-01-01']);
+        PeriodoNoHabil::create(['nombre' => 'Día de los Difuntos', 'fecha_inicio' => '2026-11-02', 'fecha_fin' => '2026-11-02']);
+        PeriodoNoHabil::create(['nombre' => 'Vacaciones de fin de año', 'fecha_inicio' => '2026-12-24', 'fecha_fin' => '2027-01-01']);
 
         $this->actingAs($this->usuario)->get(route('sse.reglas'))
             ->assertOk()
@@ -348,9 +346,9 @@ class FinalizacionTest extends TestCase
                 'anio_estudios' => 'Segundo',
                 'telefono' => '7000-0001',
                 'correo' => 'estudiante@ejemplo.test',
-                'direccion_institucion' => 'Calle principal, Santa Tecla',
-                'telefonos_institucion' => '2234 5678',
-                'correo_institucional' => 'contacto@ejemplo.test',
+                'institucion_direccion' => 'Calle principal, Santa Tecla',
+                'institucion_telefono' => '2234 5678',
+                'institucion_correo' => 'contacto@ejemplo.test',
                 'fecha_finalizacion' => '2026-11-18',
                 'observaciones' => '',
             ]);
@@ -370,20 +368,19 @@ class FinalizacionTest extends TestCase
 
     private function registro(array $datos = []): Registro
     {
-        return Registro::create($datos + [
+        return Registro::forceCreate($datos + [
             'proyecto_id' => $this->proyecto->id,
-            'estudiante_id' => $this->estudiante->id,
             'fecha' => '2026-11-18',
             'actividad' => 'Registro anterior',
             'horas' => 4,
             'tipo' => Registro::GENERAL,
-            'estado' => Registro::PENDIENTE,
+            'estado' => Registro::ENVIADO,
         ]);
     }
 
     private function finalizacion(string $estado, string $fecha = '2026-11-18'): Finalizacion
     {
-        return Finalizacion::create([
+        return Finalizacion::forceCreate([
             'proyecto_id' => $this->proyecto->id,
             'estado' => $estado,
             'fecha_finalizacion' => $fecha,

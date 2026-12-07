@@ -45,8 +45,8 @@ class RevisionTest extends TestCase
         $this->profesor = $this->crearUsuario('coordinador', 'profesor');
         $this->usuario = $this->crearUsuario('251234');
         $this->estudiante = Estudiante::delUsuario($this->usuario);
-        $this->estudiante->update(['tipo_carrera' => Estudiante::TECNICO, 'nombre' => 'Ana Prueba']);
-        $this->proyecto = Proyecto::create([
+        $this->estudiante->forceFill(['tipo_carrera' => Estudiante::TECNICO, 'nombre' => 'Ana Prueba'])->save();
+        $this->proyecto = Proyecto::forceCreate([
             'estudiante_id' => $this->estudiante->id,
             'estado' => Proyecto::ENVIADO,
             'institucion' => 'Centro Escolar de prueba',
@@ -79,7 +79,7 @@ class RevisionTest extends TestCase
         $this->post(route('sse.revision.finalizacion', $finalizacion), ['decision' => 'aprobar'])->assertForbidden();
 
         $this->assertSame(Proyecto::ENVIADO, $this->proyecto->fresh()->estado);
-        $this->assertSame(Registro::PENDIENTE, $registro->fresh()->estado);
+        $this->assertSame(Registro::ENVIADO, $registro->fresh()->estado);
     }
 
     public function test_el_profesor_ve_la_bandeja_y_la_ficha(): void
@@ -101,7 +101,7 @@ class RevisionTest extends TestCase
     public function test_la_busqueda_filtra_estudiantes(): void
     {
         // Sin nada pendiente, la ficha de Ana solo aparecería en la tabla de estudiantes.
-        $this->proyecto->update(['estado' => Proyecto::BORRADOR]);
+        $this->proyecto->forceFill(['estado' => Proyecto::BORRADOR])->save();
         $otro = Estudiante::create(['carnet' => '259999', 'nombre' => 'Bruno Otro']);
 
         $this->actingAs($this->profesor)->get(route('sse.revision', ['buscar' => '2599']))
@@ -160,7 +160,7 @@ class RevisionTest extends TestCase
 
     public function test_un_proyecto_ya_resuelto_no_cambia(): void
     {
-        $this->proyecto->update(['estado' => Proyecto::APROBADO]);
+        $this->proyecto->forceFill(['estado' => Proyecto::APROBADO])->save();
 
         $this->resolver('sse.revision.proyecto', $this->proyecto, 'rechazar', 'Otra opinión')
             ->assertSessionHas('sse_error', RevisionController::YA_REVISADO);
@@ -345,25 +345,24 @@ class RevisionTest extends TestCase
 
     private function aprobarProyecto(): void
     {
-        $this->proyecto->update(['estado' => Proyecto::APROBADO]);
+        $this->proyecto->forceFill(['estado' => Proyecto::APROBADO])->save();
     }
 
     private function registro(array $datos = []): Registro
     {
-        return Registro::create($datos + [
+        return Registro::forceCreate($datos + [
             'proyecto_id' => $this->proyecto->id,
-            'estudiante_id' => $this->estudiante->id,
             'fecha' => '2026-11-18',
             'actividad' => 'Registro de prueba',
             'horas' => 4,
             'tipo' => Registro::GENERAL,
-            'estado' => Registro::PENDIENTE,
+            'estado' => Registro::ENVIADO,
         ]);
     }
 
     private function finalizacion(string $estado = Finalizacion::ENVIADO, string $fecha = '2026-11-18'): Finalizacion
     {
-        return Finalizacion::create([
+        return Finalizacion::forceCreate([
             'proyecto_id' => $this->proyecto->id,
             'estado' => $estado,
             'fecha_finalizacion' => $fecha,

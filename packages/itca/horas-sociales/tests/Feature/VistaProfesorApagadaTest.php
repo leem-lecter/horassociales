@@ -115,12 +115,12 @@ class VistaProfesorApagadaTest extends TestCase
     {
         Storage::fake('local');
         $estudiante = Estudiante::delUsuario($this->crearUsuario('251234'));
-        $proyecto = Proyecto::create(['estudiante_id' => $estudiante->id, 'estado' => Proyecto::APROBADO]);
-        $registro = $proyecto->registros()->create([
-            'estudiante_id' => $estudiante->id, 'fecha' => '2026-11-18', 'actividad' => 'Siembra de árboles',
-            'horas' => 4, 'tipo' => Registro::AMBIENTAL, 'estado' => Registro::PENDIENTE,
+        $proyecto = Proyecto::forceCreate(['estudiante_id' => $estudiante->id, 'estado' => Proyecto::APROBADO]);
+        $registro = $proyecto->registros()->forceCreate([
+            'fecha' => '2026-11-18', 'actividad' => 'Siembra de árboles',
+            'horas' => 4, 'tipo' => Registro::AMBIENTAL, 'estado' => Registro::ENVIADO,
         ]);
-        $foto = $registro->evidencias()->create(['ruta' => 'sse-evidencias/foto.jpg', 'nombre_original' => 'foto.jpg', 'bytes' => 4]);
+        $foto = $registro->evidencias()->create(['ruta' => 'sse-evidencias/foto.jpg', 'nombre_original' => 'foto.jpg']);
         Storage::disk('local')->put($foto->ruta, 'foto');
 
         $this->actingAs($this->crearUsuario('coordinador', 'coordinador'))

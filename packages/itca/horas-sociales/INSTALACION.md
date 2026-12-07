@@ -178,7 +178,7 @@ php artisan migrate
 ```
 
 Se crean 8 tablas con prefijo `sse_`: `sse_estudiantes`, `sse_proyectos`, `sse_proyecto_objetivos`,
-`sse_proyecto_horarios`, `sse_registros`, `sse_registro_evidencias`, `sse_finalizaciones` y `sse_periodos_no_habiles`.
+`sse_proyecto_horarios`, `sse_registros`, `sse_evidencias`, `sse_finalizaciones` y `sse_periodos_no_habiles`.
 
 **b)** Cargar los días no hábiles del año actual y el siguiente:
 
@@ -198,11 +198,11 @@ Los automáticos son: asuetos de fecha fija, Jueves, Viernes y Sábado Santo, y 
 agosto y fin de año.
 
 **c) Agregar un periodo no hábil manual.** No hay pantalla para esto. Se agrega directamente en la tabla
-`sse_periodos_no_habiles` con `origen = manual`. Usar `tipo` = `asueto`, `vacaciones` u `otro`.
+`sse_periodos_no_habiles` con `origen = manual`.
 Ejemplo (el nombre y las fechas se cambian por los reales). Funciona en Git Bash y en PowerShell:
 
 ```bash
-php artisan tinker --execute="Itca\HorasSociales\Models\PeriodoNoHabil::create(['nombre' => 'Fiesta patronal', 'tipo' => 'otro', 'fecha_inicio' => '2026-08-03', 'fecha_fin' => '2026-08-03', 'origen' => 'manual']);"
+php artisan tinker --execute="Itca\HorasSociales\Models\PeriodoNoHabil::create(['nombre' => 'Fiesta patronal', 'fecha_inicio' => '2026-08-03', 'fecha_fin' => '2026-08-03', 'origen' => 'manual']);"
 ```
 
 El par `nombre` + `fecha_inicio` debe ser único. Si ya existe, el comando falla.
@@ -258,24 +258,25 @@ Cuando el profesor aprueba o no, **la aplicación del profesor** escribe el resu
 
 - `sse_estudiantes`: datos del estudiante. Se enlaza con el usuario por `carnet`.
 - `sse_proyectos`: el proyecto. Se usa el **más reciente** de cada estudiante (`latest('id')`).
-- `sse_registros`: cada día de horas. Campos: `fecha`, `horas`, `tipo` (`general` o `ambiental`), `estado`, `actividad`.
-- `sse_registro_evidencias`: fotos. Campo `ruta` (dentro del disco de fotos) y `nombre_original`.
+- `sse_registros`: cada día de horas. Campos: `proyecto_id`, `fecha`, `horas`, `tipo` (`general` o `ambiental`), `estado`, `actividad`.
+  El estudiante se obtiene por el proyecto (`sse_proyectos.estudiante_id`).
+- `sse_evidencias`: fotos. Campo `ruta` (dentro del disco de fotos) y `nombre_original`.
   Para mostrarlas, se usa `route('sse.registro.foto', [$registro, $evidencia])`. La ruta comprueba quién pide la foto.
 - `sse_finalizaciones`: hoja de finalización, con `fecha_finalizacion` y `estado`.
 
 ### 9.2 Valores de estado (exactos)
 
-**Los valores cambian según la tabla.** Se deben usar esos valores tal cual, en minúsculas y en masculino, aunque la pantalla
+Las tres tablas usan los mismos valores. Se deben usar tal cual, en minúsculas y en masculino, aunque la pantalla
 diga "hoja enviada". Lo más seguro es usar las constantes de los modelos (`Proyecto::ENVIADO`, `Registro::PENDIENTE`,
 `Finalizacion::APROBADO`, etc.).
 
 | Tabla | Espera revisión | Aprobado | Devuelto / no aprobado |
 | --- | --- | --- | --- |
 | `sse_proyectos` | `enviado` | `aprobado` | `rechazado` |
-| `sse_registros` | `pendiente` | `aprobado` | `rechazado` |
+| `sse_registros` | `enviado` | `aprobado` | `rechazado` |
 | `sse_finalizaciones` | `enviado` | `aprobado` | `rechazado` |
 
-Otros estados que existen: `sse_proyectos` y `sse_finalizaciones` empiezan en `borrador`. `sse_registros` empieza en `pendiente`.
+Otros estados que existen: `sse_proyectos` y `sse_finalizaciones` empiezan en `borrador`. `sse_registros` empieza en `enviado`.
 
 ### 9.3 Qué escribe la aplicación del profesor al resolver
 
@@ -305,20 +306,20 @@ El comentario es **obligatorio** al no aprobar o devolver (máximo 500 letras en
   se bloquea primero la fila del estudiante en `sse_estudiantes` (`lockForUpdate`) y después la del registro, y se revisa el estado después del bloqueo. Así lo hace
   el módulo: el estudiante bloquea la misma fila al registrar horas y al enviar la hoja de finalización. Sin este
   bloqueo, rechazar horas del último día justo cuando el estudiante envía la hoja deja una fecha que ya no cumple R8.
-- Solo se resuelve si el registro está `pendiente`, **o** si ya fue resuelto y se cambia la decisión.
+- Solo se resuelve si el registro está `enviado`, **o** si ya fue resuelto y se cambia la decisión.
 - **Cambiar una decisión** (por ejemplo, de `aprobado` a `rechazado`) solo se permite si la hoja de finalización del
   proyecto **no** está `enviado` ni `aprobado` (regla R13).
 - **Volver a aprobar un registro rechazado** exige revisar el máximo de **8 horas por día** (regla R2): suma las horas
-  de los otros registros del estudiante en esa fecha que **no** estén `rechazado` (todos sus proyectos) y, si con este
+  de los otros registros del estudiante en esa fecha que **no** estén `rechazado`, en todos sus proyectos (se unen por `proyecto_id` con `sse_proyectos.estudiante_id`) y, si con este
   registro se pasa de 8, no se aprueba. La suma se hace con el bloqueo del estudiante ya puesto (punto anterior).
-- Aprobar en lote registros `pendiente` no necesita revisar R2, porque los pendientes ya contaban. Solo se cambian las filas
-  que sigan en `pendiente` (la condición va en el mismo `update`).
+- Aprobar en lote registros `enviado` no necesita revisar R2, porque ya contaban. Solo se cambian las filas
+  que sigan en `enviado` (la condición va en el mismo `update`).
 
 **Hoja de finalización (`sse_finalizaciones`)**
 
 - Solo se resuelve si está `enviado`.
 - Aprobar **solo** si se cumplen las dos cosas:
-  1. El proyecto no tiene registros `pendiente`: primero se revisan todas las horas.
+  1. El proyecto no tiene registros `enviado`: primero se revisan todas las horas.
   2. `fecha_finalizacion` es igual al último día con horas del proyecto: `MAX(fecha)` de `sse_registros` del proyecto
      con `estado <> 'rechazado'`, comparado solo con la fecha (`AAAA-MM-DD`). Esto es la regla R8.
 - No aprobar (devolver): `estado = rechazado` con comentario. Al devolverla, el registro diario del proyecto se abre otra vez.
@@ -349,7 +350,7 @@ Con un usuario **profesor**:
 - Entrar a `/horas-sociales/revision` responde **404** (la ruta no existe con la vista apagada).
 
 Se recomienda probar también de punta a punta: un estudiante envía su proyecto, la aplicación del profesor lo aprueba, el estudiante registra
-horas y se ven en la base de datos con `estado = pendiente`, la aplicación del profesor las aprueba y la columna cambia a `aprobado`.
+horas y se ven en la base de datos con `estado = enviado`, la aplicación del profesor las aprueba y la columna cambia a `aprobado`.
 
 ---
 

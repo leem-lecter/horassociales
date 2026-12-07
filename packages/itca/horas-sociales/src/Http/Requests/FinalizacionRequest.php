@@ -25,7 +25,7 @@ class FinalizacionRequest extends FormRequest
     public const MENSAJE_R1 = 'Todavía no puedes llenar la hoja de finalización: primero el coordinador debe aprobar tu proyecto de trabajo.';
 
     /** Campos que solo aceptan las 8 cifras de un teléfono. */
-    private const TELEFONOS = ['telefono', 'telefonos_institucion'];
+    private const TELEFONOS = ['telefono', 'institucion_telefono'];
 
     private ?Estudiante $estudiante = null;
 
@@ -73,7 +73,7 @@ class FinalizacionRequest extends FormRequest
                 $limpios[$campo] = preg_replace('/[\s-]/', '', $this->input($campo));
             }
         }
-        foreach (['direccion_institucion', 'correo', 'correo_institucional', 'observaciones'] as $campo) {
+        foreach (['institucion_direccion', 'correo', 'institucion_correo', 'observaciones'] as $campo) {
             if (is_string($this->input($campo))) {
                 $limpios[$campo] = trim($this->input($campo));
             }
@@ -98,9 +98,9 @@ class FinalizacionRequest extends FormRequest
             'correo' => [$req, 'email', 'max:255'],
 
             // Datos de la institución (se guardan en sse_finalizaciones)
-            'direccion_institucion' => [$req, 'string', 'max:255'],
-            'telefonos_institucion' => [$req, 'digits:8'],
-            'correo_institucional' => [$req, 'email', 'max:255'],
+            'institucion_direccion' => [$req, 'string', 'max:255'],
+            'institucion_telefono' => [$req, 'digits:8'],
+            'institucion_correo' => [$req, 'email', 'max:255'],
             'fecha_finalizacion' => ['bail', $req, 'date_format:Y-m-d'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
@@ -130,7 +130,7 @@ class FinalizacionRequest extends FormRequest
     public function datosFinalizacion(): array
     {
         return $this->safe()->only([
-            'direccion_institucion', 'telefonos_institucion', 'correo_institucional', 'fecha_finalizacion', 'observaciones',
+            'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'fecha_finalizacion', 'observaciones',
         ]);
     }
 }

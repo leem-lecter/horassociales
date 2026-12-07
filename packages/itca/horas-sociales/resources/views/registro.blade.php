@@ -5,7 +5,7 @@
 @section('sse-contenido')
     @php
         $estados = [
-            'pendiente' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
+            'enviado' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
         ];
         $fecha = fn ($f) => $f->locale('es')->isoFormat('D MMM YYYY');
         $esAmbiental = $pestana === 'ambiental';

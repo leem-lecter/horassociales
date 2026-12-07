@@ -36,11 +36,11 @@ class Resumen
         return new self(
             meta: $meta,
             aprobadas: $aprobadas,
-            pendientes: $suma(Registro::PENDIENTE),
+            pendientes: $suma(Registro::ENVIADO),
             faltan: $meta ? max(0, $meta - $aprobadas) : 0,
             metaAmbiental: $meta ? (int) ceil($meta * config('horas-sociales.porcentaje_ambiental') / 100) : null,
             ambientalAprobadas: $suma(Registro::APROBADO, Registro::AMBIENTAL),
-            ambientalPendientes: $suma(Registro::PENDIENTE, Registro::AMBIENTAL),
+            ambientalPendientes: $suma(Registro::ENVIADO, Registro::AMBIENTAL),
         );
     }
 

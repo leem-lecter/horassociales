@@ -1,16 +1,22 @@
 <?php
 
+/* Actividad principal del proyecto con su objetivo y su duración en horas */
+
 namespace Itca\HorasSociales\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** FBSSE-001, sección 3: actividad principal con su objetivo y duración. */
 class ProyectoObjetivo extends Model
 {
     protected $table = 'sse_proyecto_objetivos';
 
-    protected $guarded = ['id', 'created_at', 'updated_at'];
+    protected $fillable = ['actividad', 'objetivo', 'duracion_horas'];
+
+    protected function casts(): array
+    {
+        return ['duracion_horas' => 'integer'];
+    }
 
     public function proyecto(): BelongsTo
     {

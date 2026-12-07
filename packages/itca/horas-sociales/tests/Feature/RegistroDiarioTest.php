@@ -50,13 +50,11 @@ class RegistroDiarioTest extends TestCase
 
         $this->usuario = $this->crearUsuario('251234');
         $this->estudiante = Estudiante::delUsuario($this->usuario);
-        $this->estudiante->update(['tipo_carrera' => Estudiante::TECNICO]);
+        $this->estudiante->forceFill(['tipo_carrera' => Estudiante::TECNICO])->save();
         $this->proyecto = $this->crearProyecto($this->estudiante);
 
-        PeriodoNoHabil::create(['nombre' => 'Día de los Difuntos', 'tipo' => PeriodoNoHabil::ASUETO,
-            'fecha_inicio' => '2026-11-02', 'fecha_fin' => '2026-11-02']);
-        PeriodoNoHabil::create(['nombre' => 'Vacaciones de prueba', 'tipo' => PeriodoNoHabil::VACACIONES,
-            'fecha_inicio' => '2026-10-05', 'fecha_fin' => '2026-10-09']);
+        PeriodoNoHabil::create(['nombre' => 'Día de los Difuntos', 'fecha_inicio' => '2026-11-02', 'fecha_fin' => '2026-11-02']);
+        PeriodoNoHabil::create(['nombre' => 'Vacaciones de prueba', 'fecha_inicio' => '2026-10-05', 'fecha_fin' => '2026-10-09']);
     }
 
     protected function tearDown(): void
@@ -70,7 +68,7 @@ class RegistroDiarioTest extends TestCase
 
     public function test_r1_rechaza_si_el_proyecto_no_esta_aprobado(): void
     {
-        $this->proyecto->update(['estado' => Proyecto::ENVIADO]);
+        $this->proyecto->forceFill(['estado' => Proyecto::ENVIADO])->save();
 
         $this->enviar()->assertSessionHasErrors(['proyecto' => RegistroRequest::MENSAJE_R1]);
         $this->assertDatabaseCount('sse_registros', 0);
@@ -78,7 +76,7 @@ class RegistroDiarioTest extends TestCase
 
     public function test_r1_se_revisa_antes_que_los_demas_campos(): void
     {
-        $this->proyecto->update(['estado' => Proyecto::BORRADOR]);
+        $this->proyecto->forceFill(['estado' => Proyecto::BORRADOR])->save();
 
         $respuesta = $this->enviar(['horas' => '9', 'fecha' => '2026-11-02']);
 
@@ -94,7 +92,7 @@ class RegistroDiarioTest extends TestCase
             ->assertSessionHas('sse_aviso', 'Registro enviado a revisión.');
 
         $registro = Registro::sole();
-        $this->assertSame(Registro::PENDIENTE, $registro->estado);
+        $this->assertSame(Registro::ENVIADO, $registro->estado);
         $this->assertSame(4, $registro->horas);
         $this->assertSame('2026-11-18', $registro->fecha->format('Y-m-d'));
         $this->assertSame($this->proyecto->id, $registro->proyecto_id);
@@ -263,7 +261,7 @@ class RegistroDiarioTest extends TestCase
         $pdf = UploadedFile::fake()->create('informe.pdf', 100, 'application/pdf');
 
         $this->enviar(['tipo' => 'general', 'fotos' => [$pdf]])->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('sse_registro_evidencias', 0);
+        $this->assertDatabaseCount('sse_evidencias', 0);
     }
 
     /* ---------- R11: un registro aprobado no se borra ---------- */
@@ -288,7 +286,7 @@ class RegistroDiarioTest extends TestCase
             ->assertSessionHas('sse_aviso', 'Registro del 18 de noviembre de 2026 eliminado.');
 
         $this->assertModelMissing($registro);
-        $this->assertDatabaseCount('sse_registro_evidencias', 0);
+        $this->assertDatabaseCount('sse_evidencias', 0);
         $this->disco()->assertMissing($ruta);
     }
 
@@ -392,7 +390,7 @@ class RegistroDiarioTest extends TestCase
 
     public function test_la_pantalla_avisa_si_no_hay_proyecto_aprobado(): void
     {
-        $this->proyecto->update(['estado' => Proyecto::ENVIADO]);
+        $this->proyecto->forceFill(['estado' => Proyecto::ENVIADO])->save();
 
         $this->actingAs($this->usuario)->get(route('sse.registro'))
             ->assertOk()
@@ -422,20 +420,19 @@ class RegistroDiarioTest extends TestCase
 
     private function registro(array $datos = []): Registro
     {
-        return Registro::create($datos + [
+        return Registro::forceCreate($datos + [
             'proyecto_id' => $this->proyecto->id,
-            'estudiante_id' => $this->estudiante->id,
             'fecha' => '2026-11-18',
             'actividad' => 'Registro anterior',
             'horas' => 4,
             'tipo' => Registro::GENERAL,
-            'estado' => Registro::PENDIENTE,
+            'estado' => Registro::ENVIADO,
         ]);
     }
 
     private function crearProyecto(Estudiante $estudiante): Proyecto
     {
-        return Proyecto::create([
+        return Proyecto::forceCreate([
             'estudiante_id' => $estudiante->id,
             'estado' => Proyecto::APROBADO,
             'institucion' => 'Centro Escolar de prueba',

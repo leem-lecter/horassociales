@@ -1,7 +1,10 @@
 <?php
 
+/* Estudiante que hace su servicio social y se enlaza con el usuario de la aplicación por su carnet */
+
 namespace Itca\HorasSociales\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -17,12 +20,17 @@ class Estudiante extends Model
 
     protected $table = 'sse_estudiantes';
 
-    protected $guarded = ['id', 'created_at', 'updated_at'];
+    protected $fillable = [
+        'carnet', 'nombre', 'correo', 'telefono', 'escuela', 'sede', 'carrera', 'tipo_carrera',
+        'anio_academico', 'anio_estudios', 'jornada', 'modalidad', 'emergencia_nombre',
+        'emergencia_telefono', 'coordinador',
+    ];
 
-    /**
-     * Perfil SSE del usuario que inició sesión en la aplicación anfitriona.
-     * Si todavía no existe, lo crea con el carnet, el nombre y el correo del usuario.
-     */
+    protected function casts(): array
+    {
+        return ['anio_academico' => 'integer'];
+    }
+
     public static function delUsuario($usuario): ?self
     {
         $carnet = $usuario->{config('horas-sociales.campo_carnet')} ?? null;
@@ -33,17 +41,12 @@ class Estudiante extends Model
         return static::firstOrCreate(
             ['carnet' => (string) $carnet],
             [
-                'user_id' => $usuario->getKey(),
                 'nombre' => $usuario->name ?? (string) $carnet,
                 'correo' => $usuario->email ?? null,
             ],
         );
     }
 
-    /**
-     * Bloquea su fila hasta que termine la transacción actual: así las acciones del mismo
-     * estudiante pasan una por una. Lo que se revise debe leerse después de llamarlo.
-     */
     public function bloquear(): void
     {
         static::whereKey($this->id)->lockForUpdate()->first();
@@ -54,12 +57,11 @@ class Estudiante extends Model
         return $this->hasMany(Proyecto::class, 'estudiante_id');
     }
 
-    public function registros(): HasMany
+    public function registros(): Builder
     {
-        return $this->hasMany(Registro::class, 'estudiante_id');
+        return Registro::delEstudiante($this->id);
     }
 
-    /** Horas que pide su carrera: 300 o 500. null si aún no indicó el tipo de carrera. */
     public function meta(): ?int
     {
         return config("horas-sociales.metas.{$this->tipo_carrera}");

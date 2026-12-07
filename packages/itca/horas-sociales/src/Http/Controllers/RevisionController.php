@@ -54,7 +54,7 @@ class RevisionController extends Controller
                 ->orderBy('enviado_at')->orderBy('id')
                 ->get(),
             'registros' => Registro::with(['estudiante', 'evidencias'])
-                ->where('estado', Registro::PENDIENTE)
+                ->where('estado', Registro::ENVIADO)
                 ->orderBy('fecha')->orderBy('id')
                 ->get(),
             'finalizaciones' => $finalizaciones,
@@ -101,7 +101,7 @@ class RevisionController extends Controller
             if (! $actual || $actual->estado !== Proyecto::ENVIADO) {
                 return false;
             }
-            $actual->update(self::resolucion($request, $aprueba ? Proyecto::APROBADO : Proyecto::RECHAZADO));
+            $actual->forceFill(self::resolucion($request, $aprueba ? Proyecto::APROBADO : Proyecto::RECHAZADO))->save();
 
             return true;
         });
@@ -124,19 +124,19 @@ class RevisionController extends Controller
 
         $error = DB::transaction(function () use ($request, $registro, $nuevo) {
             // El mismo bloqueo que usa el registro diario para R2.
-            Estudiante::whereKey($registro->estudiante_id)->lockForUpdate()->first();
+            Estudiante::whereKey($registro->proyecto->estudiante_id)->lockForUpdate()->first();
             $actual = Registro::whereKey($registro->id)->lockForUpdate()->first();
 
             if (! $actual || $actual->estado === $nuevo) {
                 return self::YA_REVISADO;
             }
-            if ($actual->estado !== Registro::PENDIENTE && $actual->proyecto?->registroCerrado()) {
+            if ($actual->estado !== Registro::ENVIADO && $actual->proyecto?->registroCerrado()) {
                 return self::REGISTRO_CERRADO;
             }
             if ($actual->estado === Registro::RECHAZADO && $nuevo === Registro::APROBADO) {
                 // R2: mientras estuvo no aprobado, el estudiante pudo registrar otras horas ese día.
                 $max = (int) config('horas-sociales.max_horas_por_dia');
-                $ya = (int) Registro::where('estudiante_id', $actual->estudiante_id)
+                $ya = (int) Registro::delEstudiante($registro->proyecto->estudiante_id)
                     ->whereDate('fecha', $actual->fecha->format('Y-m-d'))
                     ->whereKeyNot($actual->id)
                     ->vigentes()
@@ -146,7 +146,7 @@ class RevisionController extends Controller
                 }
             }
 
-            $actual->update(self::resolucion($request, $nuevo));
+            $actual->forceFill(self::resolucion($request, $nuevo))->save();
 
             return null;
         });
@@ -173,7 +173,7 @@ class RevisionController extends Controller
         $ids = array_values(array_unique(array_map('intval', $ids)));
 
         // Solo cambian los que siguen pendientes; aprobar no mueve el total de R2 (ya contaban).
-        $aprobados = Registro::whereIn('id', $ids)->where('estado', Registro::PENDIENTE)->update([
+        $aprobados = Registro::whereIn('id', $ids)->where('estado', Registro::ENVIADO)->update([
             'estado' => Registro::APROBADO,
             'resuelto_at' => now(),
             'resuelto_por' => $request->user()->getKey(),
@@ -202,7 +202,7 @@ class RevisionController extends Controller
             if ($aprueba) {
                 $proyecto = $actual->proyecto;
                 // Decisión 2: primero se revisan todas las horas del proyecto.
-                $pendientes = $proyecto->registros()->where('estado', Registro::PENDIENTE)->count();
+                $pendientes = $proyecto->registros()->where('estado', Registro::ENVIADO)->count();
                 if ($pendientes) {
                     return self::mensajePendientes($pendientes);
                 }
@@ -214,7 +214,7 @@ class RevisionController extends Controller
                 }
             }
 
-            $actual->update(self::resolucion($request, $aprueba ? Finalizacion::APROBADO : Finalizacion::RECHAZADO));
+            $actual->forceFill(self::resolucion($request, $aprueba ? Finalizacion::APROBADO : Finalizacion::RECHAZADO))->save();
 
             return null;
         });
@@ -267,7 +267,7 @@ class RevisionController extends Controller
         }
 
         return Registro::whereIn('proyecto_id', $proyectoIds)
-            ->where('estado', Registro::PENDIENTE)
+            ->where('estado', Registro::ENVIADO)
             ->groupBy('proyecto_id')
             ->selectRaw('proyecto_id, SUM(horas) AS total')
             ->pluck('total', 'proyecto_id')

@@ -58,8 +58,10 @@ class ProteccionesEntregaTest extends TestCase
     {
         $this->seed(DatosDePruebaSeeder::class);
 
-        $this->assertDatabaseCount('users', 4);
-        $this->assertDatabaseCount('sse_estudiantes', 3);
+        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseCount('sse_estudiantes', 4);
+        $this->assertDatabaseCount('sse_proyectos', 5);
+        $this->assertDatabaseCount('sse_finalizaciones', 1);
     }
 
     #[DataProvider('hojasQueBloquean')]
@@ -102,7 +104,7 @@ class ProteccionesEntregaTest extends TestCase
     public function test_con_la_hoja_enviada_no_se_guarda_aunque_el_proyecto_no_este_aprobado(string $estadoProyecto): void
     {
         $proyecto = $this->proyectoConHoja(Finalizacion::ENVIADO);
-        $proyecto->update(['estado' => $estadoProyecto]);
+        $proyecto->forceFill(['estado' => $estadoProyecto])->save();
 
         $this->get(route('sse.proyecto'))
             ->assertSee(ProyectoController::MENSAJE_HOJA_ENVIADA)
@@ -124,7 +126,7 @@ class ProteccionesEntregaTest extends TestCase
     public function test_no_se_guarda_el_proyecto_si_la_hoja_se_envia_en_ese_instante(): void
     {
         $proyecto = $this->proyectoConHoja(Finalizacion::BORRADOR);
-        $proyecto->update(['estado' => Proyecto::BORRADOR]);
+        $proyecto->forceFill(['estado' => Proyecto::BORRADOR])->save();
         $this->alEmpezarAGuardar(fn () => Finalizacion::query()->update(['estado' => Finalizacion::ENVIADO]));
 
         $this->guardarBorradorDelProyecto()
@@ -158,7 +160,7 @@ class ProteccionesEntregaTest extends TestCase
     public function test_no_entra_un_registro_si_el_proyecto_se_reabre_en_ese_instante(): void
     {
         $proyecto = $this->proyectoConHoja(Finalizacion::BORRADOR);
-        $proyecto->update(['fecha_inicio' => '2026-09-01']);
+        $proyecto->forceFill(['fecha_inicio' => '2026-09-01'])->save();
         $this->alEmpezarAGuardar(fn () => Proyecto::query()->update(['estado' => Proyecto::BORRADOR]));
 
         $this->post(route('sse.registro.guardar'), [
@@ -194,12 +196,12 @@ class ProteccionesEntregaTest extends TestCase
         $usuario->forceFill(['carnet' => '251234', 'rol' => 'estudiante'])->save();
         $this->actingAs($usuario);
 
-        $proyecto = Proyecto::create([
+        $proyecto = Proyecto::forceCreate([
             'estudiante_id' => Estudiante::delUsuario($usuario)->id,
             'estado' => Proyecto::APROBADO,
             'institucion' => 'Centro Escolar de prueba',
         ]);
-        $proyecto->finalizacion()->create(['estado' => $estadoHoja]);
+        $proyecto->finalizacion()->forceCreate(['estado' => $estadoHoja]);
 
         return $proyecto;
     }
