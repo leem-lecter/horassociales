@@ -93,9 +93,9 @@
     <section class="hoja"><header><h2>Datos de la institución</h2></header>
         <div class="rejilla">
             @include('horas-sociales::partials.campo', ['name' => 'x_institucion', 'label' => 'Nombre completo de la institución', 'valor' => $p?->institucion, 'dis' => true, 'cls' => 'ancho'])
-            @include('horas-sociales::partials.campo', ['name' => 'direccion_institucion', 'label' => 'Dirección', 'valor' => $f?->direccion_institucion, 'cls' => 'ancho'] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'telefonos_institucion', 'label' => 'Teléfono', 'valor' => $f?->telefonos_institucion ?? $p?->institucion_telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'correo_institucional', 'label' => 'Correo electrónico institucional', 'valor' => $f?->correo_institucional ?? $p?->supervisor_correo, 'tipo' => 'email'] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'institucion_direccion', 'label' => 'Dirección', 'valor' => $f?->institucion_direccion, 'cls' => 'ancho'] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'institucion_telefono', 'label' => 'Teléfono', 'valor' => $f?->institucion_telefono ?? $p?->institucion_telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'institucion_correo', 'label' => 'Correo electrónico institucional', 'valor' => $f?->institucion_correo ?? $p?->supervisor_correo, 'tipo' => 'email'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'x_inicio', 'label' => 'Fecha de inicio', 'valor' => $p?->fecha_inicio, 'tipo' => 'date', 'dis' => true, 'ayuda' => 'Viene de tu proyecto de trabajo.'])
             @include('horas-sociales::partials.campo', ['name' => 'fecha_finalizacion', 'label' => 'Fecha de finalización', 'valor' => $fechaFin, 'tipo' => 'date', 'ayuda' => $ayudaFecha] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'observaciones', 'label' => 'Observaciones (opcional)', 'valor' => $f?->observaciones, 'tipo' => 'area', 'cls' => 'ancho', 'dis' => ! $editable])

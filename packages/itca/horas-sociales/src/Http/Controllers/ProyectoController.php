@@ -34,7 +34,7 @@ class ProyectoController extends Controller
         // Horario como [dia][turno] => "8:00 a 12:00"
         $horario = [];
         foreach ($proyecto?->horarios ?? [] as $h) {
-            $horario[$h->dia][$h->turno] = $h->horas;
+            $horario[$h->dia][$h->turno] = ['inicio' => $h->inicio(), 'fin' => $h->fin()];
         }
 
         $hojaEnviada = (bool) $proyecto?->registroCerrado();
@@ -62,7 +62,7 @@ class ProyectoController extends Controller
             // Se lee y se revisa ya con el bloqueo: nada cambia entre la revisión y el guardado.
             $estudiante->bloquear();
             $proyecto = $this->proyectoActual($estudiante)
-                ?? new Proyecto(['estudiante_id' => $estudiante->id, 'estado' => Proyecto::BORRADOR]);
+                ?? (new Proyecto)->forceFill(['estudiante_id' => $estudiante->id, 'estado' => Proyecto::BORRADOR]);
 
             $motivo = $this->motivoParaNoGuardar($proyecto);
             if (! $motivo) {
@@ -103,7 +103,7 @@ class ProyectoController extends Controller
 
         $proyecto->fill($request->datosProyecto());
         if ($request->enviando()) {
-            $proyecto->fill([
+            $proyecto->forceFill([
                 'estado' => Proyecto::ENVIADO,
                 'enviado_at' => now(),
                 'comentario_coordinador' => null,
@@ -155,7 +155,7 @@ class ProyectoController extends Controller
             }
 
             if (in_array($proyecto->estado, [Proyecto::ENVIADO, Proyecto::APROBADO], true)) {
-                $proyecto->update(['estado' => Proyecto::BORRADOR]);
+                $proyecto->forceFill(['estado' => Proyecto::BORRADOR])->save();
             }
 
             return true;

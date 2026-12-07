@@ -16,9 +16,6 @@ use DateTimeImmutable;
  */
 class CalendarioSalvadoreno
 {
-    public const ASUETO = 'asueto';
-    public const VACACIONES = 'vacaciones';
-
     /** Asuetos de fecha fija: [mes-día, nombre] */
     private const ASUETOS_FIJOS = [
         ['01-01', 'Año Nuevo'],
@@ -55,7 +52,7 @@ class CalendarioSalvadoreno
     /**
      * Periodos no hábiles de un año.
      *
-     * @return list<array{nombre: string, tipo: string, fecha_inicio: string, fecha_fin: string}>
+     * @return list<array{nombre: string, fecha_inicio: string, fecha_fin: string}>
      */
     public static function periodos(int $anio): array
     {
@@ -63,21 +60,21 @@ class CalendarioSalvadoreno
 
         foreach (self::ASUETOS_FIJOS as [$mesDia, $nombre]) {
             $fecha = "{$anio}-{$mesDia}";
-            $periodos[] = self::periodo($nombre, self::ASUETO, $fecha, $fecha);
+            $periodos[] = self::periodo($nombre, $fecha, $fecha);
         }
 
         $pascua = self::pascua($anio);
         foreach ([[-3, 'Jueves Santo'], [-2, 'Viernes Santo'], [-1, 'Sábado Santo']] as [$dias, $nombre]) {
             $fecha = $pascua->modify("{$dias} days")->format('Y-m-d');
-            $periodos[] = self::periodo($nombre, self::ASUETO, $fecha, $fecha);
+            $periodos[] = self::periodo($nombre, $fecha, $fecha);
         }
 
         // Vacaciones completas
-        $periodos[] = self::periodo('Vacaciones de Semana Santa', self::VACACIONES,
+        $periodos[] = self::periodo('Vacaciones de Semana Santa',
             $pascua->modify('-6 days')->format('Y-m-d'),   // Lunes Santo
             $pascua->format('Y-m-d'));                     // Domingo de Resurrección
-        $periodos[] = self::periodo('Vacaciones de agosto', self::VACACIONES, "{$anio}-08-01", "{$anio}-08-06");
-        $periodos[] = self::periodo('Vacaciones de fin de año', self::VACACIONES, "{$anio}-12-24", ($anio + 1).'-01-01');
+        $periodos[] = self::periodo('Vacaciones de agosto', "{$anio}-08-01", "{$anio}-08-06");
+        $periodos[] = self::periodo('Vacaciones de fin de año', "{$anio}-12-24", ($anio + 1).'-01-01');
 
         usort($periodos, fn ($x, $y) => [$x['fecha_inicio'], $x['fecha_fin']] <=> [$y['fecha_inicio'], $y['fecha_fin']]);
 
@@ -103,8 +100,8 @@ class CalendarioSalvadoreno
         return $cubren[0] ?? null;
     }
 
-    private static function periodo(string $nombre, string $tipo, string $inicio, string $fin): array
+    private static function periodo(string $nombre, string $inicio, string $fin): array
     {
-        return ['nombre' => $nombre, 'tipo' => $tipo, 'fecha_inicio' => $inicio, 'fecha_fin' => $fin];
+        return ['nombre' => $nombre, 'fecha_inicio' => $inicio, 'fecha_fin' => $fin];
     }
 }

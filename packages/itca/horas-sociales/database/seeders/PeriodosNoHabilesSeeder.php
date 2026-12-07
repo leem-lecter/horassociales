@@ -1,11 +1,12 @@
 <?php
 
+/* Carga los asuetos y vacaciones del año pasado el actual y el siguiente */
+
 namespace Itca\HorasSociales\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
 
-/** Carga los asuetos y vacaciones del año pasado, el actual y el siguiente. */
 class PeriodosNoHabilesSeeder extends Seeder
 {
     public function run(): void

@@ -5,7 +5,7 @@
 @section('sse-contenido')
     @php
         $estados = [
-            'pendiente' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
+            'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
             'borrador' => ['', 'Borrador'], 'enviado' => ['aviso', 'Enviado, en revisión'],
         ];
         $estado = $proyecto->estado ?? 'borrador';
@@ -20,7 +20,7 @@
         ];
 
         // Filas de objetivos: lo que se acaba de enviar (si hubo error) o lo guardado. Al editar, al menos 2 filas.
-        $filas = old('objetivos', $p ? $p->objetivos->map->only(['actividad', 'objetivo', 'duracion'])->all() : []);
+        $filas = old('objetivos', $p ? $p->objetivos->map->only(['actividad', 'objetivo', 'duracion_horas'])->all() : []);
         if ($editable) {
             while (count($filas) < 2) {
                 $filas[] = [];
@@ -110,9 +110,9 @@
                 @foreach ($filas as $i => $fila)
                     <tr>
                         <td class="num">{{ $i + 1 }}</td>
-                        @foreach (['actividad' => [200, 'Actividad'], 'objetivo' => [200, 'Objetivo'], 'duracion' => [90, 'Duración en horas']] as $col => [$ancho, $nombreCol])
+                        @foreach (['actividad' => [200, 'Actividad'], 'objetivo' => [200, 'Objetivo'], 'duracion_horas' => [90, 'Duración en horas']] as $col => [$ancho, $nombreCol])
                             <td>
-                                @if ($col === 'duracion')
+                                @if ($col === 'duracion_horas')
                                     {{-- Solo números: "160 horas" guardado antes se muestra como 160 --}}
                                     <input name="objetivos[{{ $i }}][{{ $col }}]" aria-label="{{ $nombreCol }} {{ $i + 1 }}"
                                            value="{{ preg_replace('/\D/', '', (string) ($fila[$col] ?? '')) }}" style="min-width:{{ $ancho }}px"
@@ -140,9 +140,9 @@
     </section>
 
     <section class="hoja"><header><h2>4. Horario</h2></header>
-        <p class="gris sep-abajo">Escribe las horas en que asistirás, solo con números: al escribir <b>08001200</b> queda <b>08:00 a 12:00</b>. Cada fila usa reloj de 12 horas (en la fila PM, 01:00 a 05:00 es de 1 a 5 de la tarde). No puede coincidir con tus clases ni pasar de 8 horas por día. Deja vacío lo que no uses.</p>
+        <p class="gris sep-abajo">Elige la hora de inicio y la de fin de cada turno en que asistirás. No puede coincidir con tus clases ni pasar de 8 horas por día. Deja vacío lo que no uses.</p>
         @if (collect($errors->keys())->contains(fn ($k) => str_starts_with($k, 'horario.')))
-            <p class="nota mal sep-abajo">Revisa las celdas marcadas en rojo: cada una debe quedar como <b>08:00 a 12:00</b>, con horas de 00 a 12 y minutos de 00 a 59.</p>
+            <p class="nota mal sep-abajo">Revisa las celdas marcadas en rojo: cada una necesita hora de inicio y de fin, y el fin debe ser mayor que el inicio.</p>
         @endif
         <div class="desliza">
             <table class="horario">
@@ -151,15 +151,14 @@
                 @foreach (\Itca\HorasSociales\Models\ProyectoHorario::TURNOS as $turno => $nombreTurno)
                     <tr><th>{{ $nombreTurno }}</th>
                         @foreach (\Itca\HorasSociales\Models\ProyectoHorario::DIAS as $dia => $nombreDia)
-                            @php
-                                // "8:00 a 12:00" guardado antes se muestra como "08:00 a 12:00"
-                                $celda = preg_replace('/\b(\d):/', '0$1:', (string) old("horario.$dia.$turno", $horario[$dia][$turno] ?? ''));
-                            @endphp
-                            <td><input name="horario[{{ $dia }}][{{ $turno }}]" aria-label="{{ $nombreDia }} {{ $nombreTurno }}"
-                                       value="{{ $celda }}" placeholder="00:00 a 00:00" data-horario
-                                       inputmode="numeric" maxlength="13" pattern="(0[0-9]|1[0-2]):[0-5][0-9] a (0[0-9]|1[0-2]):[0-5][0-9]"
-                                       title="Formato: 08:00 a 12:00"
-                                       @disabled(! $editable) @class(['con-error' => $errors->has("horario.$dia.$turno")])></td>
+                            <td>
+                                <input type="time" name="horario[{{ $dia }}][{{ $turno }}][inicio]" aria-label="{{ $nombreDia }} {{ $nombreTurno }} inicio"
+                                       value="{{ old("horario.$dia.$turno.inicio", $horario[$dia][$turno]['inicio'] ?? '') }}"
+                                       @disabled(! $editable) @class(['con-error' => $errors->has("horario.$dia.$turno.inicio")])>
+                                <input type="time" name="horario[{{ $dia }}][{{ $turno }}][fin]" aria-label="{{ $nombreDia }} {{ $nombreTurno }} fin"
+                                       value="{{ old("horario.$dia.$turno.fin", $horario[$dia][$turno]['fin'] ?? '') }}"
+                                       @disabled(! $editable) @class(['con-error' => $errors->has("horario.$dia.$turno.fin")])>
+                            </td>
                         @endforeach
                     </tr>
                 @endforeach
@@ -234,18 +233,6 @@
                 if (ev.target.matches('[data-solo-numeros]')) {
                     ev.target.value = ev.target.value.replace(/\D/g, '');
                 }
-            });
-
-            // Horario: solo se teclean números y el campo pone solo ":" y " a ".
-            // 08001200 -> 08:00 a 12:00
-            document.addEventListener('input', function (ev) {
-                if (! ev.target.matches('[data-horario]')) return;
-                var d = ev.target.value.replace(/\D/g, '').slice(0, 8);
-                var t = d.slice(0, 2);
-                if (d.length > 2) t += ':' + d.slice(2, 4);
-                if (d.length > 4) t += ' a ' + d.slice(4, 6);
-                if (d.length > 6) t += ':' + d.slice(6, 8);
-                ev.target.value = t;
             });
 
             // "Agregar otra actividad": copia una fila vacía con el siguiente número.

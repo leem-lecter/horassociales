@@ -1,27 +1,22 @@
 <?php
 
+/* Datos de prueba con cuatro estudiantes y un profesor solo para el proyecto de pruebas */
+
 namespace Itca\HorasSociales\Database\Seeders;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Itca\HorasSociales\Models\Estudiante;
+use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 
-/**
- * SOLO PARA EL PROYECTO DE PRUEBAS.
- * Crea tres estudiantes y un profesor (contraseña: demo1234) con datos parecidos
- * a los del prototipo HTML. Usa fechas relativas a hoy y salta asuetos y vacaciones.
- *
- *   php artisan db:seed --class="Itca\HorasSociales\Database\Seeders\DatosDePruebaSeeder"
- */
 class DatosDePruebaSeeder extends Seeder
 {
     public function run(): void
     {
-        // Crea cuentas con una contraseña conocida: nunca en la aplicación del profesor.
         if (! config('horas-sociales.login_de_prueba')) {
             throw new \RuntimeException('Estos datos son solo para el proyecto de pruebas y no se cargaron. '
                 .'Para cargarlos hace falta SSE_LOGIN_PRUEBA=true.');
@@ -32,15 +27,15 @@ class DatosDePruebaSeeder extends Seeder
         $this->usuario('coordinador', 'Coordinador de SSE', 'coordinador@ejemplo.edu.sv', 'profesor');
 
         $base = [
-            'escuela' => 'Ingeniería en Computación', 'sede' => 'Santa Tecla', 'anio_academico' => (string) now()->year,
+            'escuela' => 'Ingeniería en Computación', 'sede' => 'Santa Tecla', 'anio_academico' => now()->year,
             'jornada' => 'Diurna', 'modalidad' => 'Presencial', 'coordinador' => 'Coordinador de SSE (ejemplo)',
         ];
 
-        // Ana: técnico, proyecto aprobado, horas aprobadas, en revisión y una no aprobada.
+        /* Ana técnico con horas aprobadas en revisión y una no aprobada */
         $ana = $this->estudiante('251234', 'Ana Lucía Martínez Rivas', 'ana.martinez@ejemplo.edu.sv', $base + [
             'carrera' => 'Técnico en Ingeniería en Desarrollo de Software', 'tipo_carrera' => Estudiante::TECNICO,
-            'anio_estudios' => 'Segundo', 'telefono' => '7000-0001',
-            'emergencia_nombre' => 'Rosa Rivas (madre)', 'emergencia_telefono' => '7000-0002',
+            'anio_estudios' => 'Segundo', 'telefono' => '70000001',
+            'emergencia_nombre' => 'Rosa Rivas (madre)', 'emergencia_telefono' => '70000002',
         ]);
         $sabados = $this->diasHabiles(CarbonImmutable::today()->previous(CarbonImmutable::SATURDAY), 11, 7);
         $proyectoAna = $this->proyecto($ana, Proyecto::APROBADO, 'Centro Escolar San José (ejemplo)', 'Lic. Marta Elena Pérez', end($sabados));
@@ -52,23 +47,23 @@ class DatosDePruebaSeeder extends Seeder
             'Soporte técnico al personal administrativo',
         ];
         foreach ($sabados as $i => $fecha) {
-            $estado = $i <= 1 ? Registro::PENDIENTE : ($i === 4 ? Registro::RECHAZADO : Registro::APROBADO);
+            $estado = $i <= 1 ? Registro::ENVIADO : ($i === 4 ? Registro::RECHAZADO : Registro::APROBADO);
             $this->registro($proyectoAna, $fecha, $actividades[$i % 5], 8, Registro::GENERAL, $estado,
                 $estado === Registro::RECHAZADO ? 'Ese día no aparece firmado por el supervisor en la hoja.' : null);
         }
         $ambiental = ['Campaña de limpieza en la zona verde', 'Jornada de reciclaje y clasificación de desechos', 'Siembra de árboles en el huerto escolar', 'Campaña de limpieza en los alrededores'];
         foreach ($this->diasHabiles(CarbonImmutable::today()->previous(CarbonImmutable::SUNDAY)->subWeeks(7), 4, 7) as $i => $fecha) {
             $this->registro($proyectoAna, $fecha, $ambiental[$i], $i === 3 ? 4 : 5, Registro::AMBIENTAL,
-                $i === 0 ? Registro::PENDIENTE : Registro::APROBADO);
+                $i === 0 ? Registro::ENVIADO : Registro::APROBADO);
         }
 
-        // Carlos: ingeniería, proyecto enviado esperando aprobación, sin horas.
+        /* Carlos ingeniería con el proyecto enviado y sin horas */
         $carlos = $this->estudiante('250042', 'Carlos Ernesto Flores Gómez', 'carlos.flores@ejemplo.edu.sv', $base + [
             'carrera' => 'Ingeniería en Desarrollo de Software', 'tipo_carrera' => Estudiante::INGENIERIA, 'anio_estudios' => 'Primero',
         ]);
         $this->proyecto($carlos, Proyecto::ENVIADO, 'Alcaldía Municipal (ejemplo)', 'Sr. Jorge Alas', CarbonImmutable::today()->addWeek());
 
-        // Diana: técnico, casi termina.
+        /* Diana técnico casi termina */
         $diana = $this->estudiante('249876', 'Diana Sofía Hernández López', 'diana.hernandez@ejemplo.edu.sv', $base + [
             'carrera' => 'Técnico en Ingeniería en Desarrollo de Software', 'tipo_carrera' => Estudiante::TECNICO, 'anio_estudios' => 'Segundo',
         ]);
@@ -76,8 +71,41 @@ class DatosDePruebaSeeder extends Seeder
         $proyectoDiana = $this->proyecto($diana, Proyecto::APROBADO, 'Casa Comunal Las Flores (ejemplo)', 'Sra. Elba Ramos', end($dias));
         foreach ($dias as $i => $fecha) {
             $this->registro($proyectoDiana, $fecha, $i >= 28 ? $ambiental[$i % 4] : $actividades[$i % 5], $i === 0 ? 6 : 8,
-                $i >= 28 ? Registro::AMBIENTAL : Registro::GENERAL, $i === 0 ? Registro::PENDIENTE : Registro::APROBADO);
+                $i >= 28 ? Registro::AMBIENTAL : Registro::GENERAL, $i === 0 ? Registro::ENVIADO : Registro::APROBADO);
         }
+
+        /* Elena técnico con un proyecto finalizado y un segundo proyecto en curso */
+        $elena = $this->estudiante('248765', 'Elena Beatriz Castillo Mejía', 'elena.castillo@ejemplo.edu.sv', $base + [
+            'carrera' => 'Técnico en Ingeniería en Desarrollo de Software', 'tipo_carrera' => Estudiante::TECNICO, 'anio_estudios' => 'Segundo',
+        ]);
+        $diasPrimero = $this->diasHabiles(CarbonImmutable::today()->subMonths(4), 38, 2);
+        $primero = $this->proyecto($elena, Proyecto::APROBADO, 'Biblioteca Municipal (ejemplo)', 'Lic. Óscar Menjívar', end($diasPrimero));
+        foreach ($diasPrimero as $i => $fecha) {
+            $this->registro($primero, $fecha, $i >= 30 ? $ambiental[$i % 4] : $actividades[$i % 5], 8,
+                $i >= 30 ? Registro::AMBIENTAL : Registro::GENERAL, Registro::APROBADO);
+        }
+        $this->finalizacion($primero, $diasPrimero[0]);
+
+        $sabadosSegundo = $this->diasHabiles(CarbonImmutable::today()->previous(CarbonImmutable::SATURDAY), 3, 7);
+        $segundo = $this->proyecto($elena, Proyecto::APROBADO, 'Unidad de Salud Comunitaria (ejemplo)', 'Dra. Karla Portillo', end($sabadosSegundo));
+        foreach ($sabadosSegundo as $i => $fecha) {
+            $this->registro($segundo, $fecha, $actividades[$i % 5], 8, Registro::GENERAL, $i === 0 ? Registro::ENVIADO : Registro::APROBADO);
+        }
+    }
+
+    private function finalizacion(Proyecto $p, $fecha): void
+    {
+        $finalizacion = Finalizacion::firstOrNew(['proyecto_id' => $p->id]);
+        $finalizacion->forceFill([
+            'proyecto_id' => $p->id,
+            'institucion_direccion' => 'Avenida Principal 10, Santa Tecla (ejemplo)',
+            'institucion_telefono' => '22000000',
+            'institucion_correo' => 'contacto@ejemplo.sv',
+            'fecha_finalizacion' => $fecha->format('Y-m-d'),
+            'estado' => Finalizacion::APROBADO,
+            'enviado_at' => now(),
+            'resuelto_at' => now(),
+        ])->save();
     }
 
     private function usuario(string $carnet, string $nombre, string $correo, string $rol)
@@ -98,36 +126,39 @@ class DatosDePruebaSeeder extends Seeder
     {
         $usuario = $this->usuario($carnet, $nombre, $correo, 'estudiante');
 
-        return Estudiante::updateOrCreate(['carnet' => $carnet], ['user_id' => $usuario->getKey(), 'nombre' => $nombre, 'correo' => $correo] + $datos);
+        return Estudiante::updateOrCreate(['carnet' => $carnet], ['nombre' => $nombre, 'correo' => $correo] + $datos);
     }
 
     private function proyecto(Estudiante $e, string $estado, string $institucion, string $supervisor, $inicio): Proyecto
     {
-        $proyecto = Proyecto::updateOrCreate(['estudiante_id' => $e->id, 'institucion' => $institucion], [
+        $proyecto = Proyecto::firstOrNew(['estudiante_id' => $e->id, 'institucion' => $institucion]);
+        $proyecto->forceFill([
+            'estudiante_id' => $e->id,
+            'institucion' => $institucion,
             'estado' => $estado,
-            'institucion_telefono' => '2200-0000',
+            'institucion_telefono' => '22000000',
             'actividades_principales' => 'Soporte técnico, digitación de inventario y clases de refuerzo de ofimática.',
             'supervisor_nombre' => $supervisor,
             'supervisor_correo' => 'supervision@ejemplo.sv',
-            'supervisor_telefono' => '7100-0000',
+            'supervisor_telefono' => '71000000',
             'tiempo_estimado' => '5 meses',
             'fecha_inicio' => $inicio,
             'lugar_ejecucion' => $institucion,
             'declaracion_aceptada' => true,
             'enviado_at' => now(),
             'resuelto_at' => $estado === Proyecto::APROBADO ? now() : null,
-        ]);
+        ])->save();
 
         $proyecto->objetivos()->delete();
         $proyecto->objetivos()->createMany([
-            ['orden' => 1, 'actividad' => 'Soporte técnico y mantenimiento del centro de cómputo', 'objetivo' => 'Mantener los equipos en funcionamiento para las clases', 'duracion' => '160 horas'],
-            ['orden' => 2, 'actividad' => 'Refuerzo de ofimática', 'objetivo' => 'Que los estudiantes manejen documentos y hojas de cálculo', 'duracion' => '80 horas'],
+            ['actividad' => 'Soporte técnico y mantenimiento del centro de cómputo', 'objetivo' => 'Mantener los equipos en funcionamiento para las clases', 'duracion_horas' => 160],
+            ['actividad' => 'Refuerzo de ofimática', 'objetivo' => 'Que los estudiantes manejen documentos y hojas de cálculo', 'duracion_horas' => 80],
         ]);
         $proyecto->horarios()->delete();
         $proyecto->horarios()->createMany([
-            ['dia' => 6, 'turno' => 'am', 'horas' => '8:00 a 12:00'],
-            ['dia' => 6, 'turno' => 'pm', 'horas' => '1:00 a 5:00'],
-            ['dia' => 7, 'turno' => 'am', 'horas' => '8:00 a 12:00'],
+            ['dia' => 6, 'turno' => 'am', 'hora_inicio' => '08:00', 'hora_fin' => '12:00'],
+            ['dia' => 6, 'turno' => 'pm', 'hora_inicio' => '13:00', 'hora_fin' => '17:00'],
+            ['dia' => 7, 'turno' => 'am', 'hora_inicio' => '08:00', 'hora_fin' => '12:00'],
         ]);
 
         return $proyecto;
@@ -137,13 +168,12 @@ class DatosDePruebaSeeder extends Seeder
     {
         $registro = Registro::where('proyecto_id', $p->id)->where('tipo', $tipo)
             ->whereDate('fecha', $fecha->format('Y-m-d'))
-            ->first() ?? new Registro(['proyecto_id' => $p->id, 'tipo' => $tipo, 'fecha' => $fecha->format('Y-m-d')]);
+            ->first() ?? new Registro(['tipo' => $tipo, 'fecha' => $fecha->format('Y-m-d')]);
 
-        $registro->fill(['estudiante_id' => $p->estudiante_id, 'actividad' => $actividad, 'horas' => $horas, 'estado' => $estado,
-            'comentario_coordinador' => $comentario, 'resuelto_at' => $estado === Registro::PENDIENTE ? null : now()])->save();
+        $registro->forceFill(['proyecto_id' => $p->id, 'actividad' => $actividad, 'horas' => $horas, 'estado' => $estado,
+            'comentario_coordinador' => $comentario, 'resuelto_at' => $estado === Registro::ENVIADO ? null : now()])->save();
     }
 
-    /** $cantidad fechas hacia atrás desde $desde, cada $paso días, saltando días no hábiles. */
     private function diasHabiles(CarbonImmutable $desde, int $cantidad, int $paso): array
     {
         $fechas = [];

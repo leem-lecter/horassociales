@@ -1,20 +1,20 @@
 <?php
 
+/* Asueto o vacaciones en que no se hacen horas sociales */
+
 namespace Itca\HorasSociales\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** Asueto o vacaciones: días en que no se hacen horas sociales. */
 class PeriodoNoHabil extends Model
 {
-    public const ASUETO = 'asueto';
-    public const VACACIONES = 'vacaciones';
-    public const OTRO = 'otro';
+    public const AUTOMATICO = 'automatico';
+    public const MANUAL = 'manual';
 
     protected $table = 'sse_periodos_no_habiles';
 
-    protected $guarded = ['id', 'created_at', 'updated_at'];
+    protected $fillable = ['nombre', 'fecha_inicio', 'fecha_fin', 'origen'];
 
     protected function casts(): array
     {
@@ -31,10 +31,6 @@ class PeriodoNoHabil extends Model
         return $query->whereDate('fecha_inicio', '<=', $dia)->whereDate('fecha_fin', '>=', $dia);
     }
 
-    /**
-     * El periodo que vuelve no hábil una fecha, o null si se puede trabajar.
-     * Si hay varios, devuelve el más corto (Viernes Santo antes que "Vacaciones de Semana Santa").
-     */
     public static function para($fecha): ?self
     {
         return static::queCubren($fecha)
@@ -43,12 +39,6 @@ class PeriodoNoHabil extends Model
             ->first();
     }
 
-    /**
-     * Todos los periodos como [nombre, inicio, fin] (AAAA-MM-DD), para el aviso inmediato
-     * de las pantallas (R5) y la lista "Ver días no hábiles".
-     *
-     * @return array<int, array{0: string, 1: string, 2: string}>
-     */
     public static function paraPantalla(): array
     {
         return static::orderBy('fecha_inicio')->get()

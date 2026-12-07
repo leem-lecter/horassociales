@@ -1,5 +1,7 @@
 <?php
 
+/* Proyecto de trabajo del estudiante en una institución con su estado de revisión */
+
 namespace Itca\HorasSociales\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -7,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/** FBSSE-001: proyecto de trabajo del estudiante. */
 class Proyecto extends Model
 {
     public const BORRADOR = 'borrador';
@@ -17,7 +18,11 @@ class Proyecto extends Model
 
     protected $table = 'sse_proyectos';
 
-    protected $guarded = ['id', 'created_at', 'updated_at'];
+    protected $fillable = [
+        'institucion', 'institucion_telefono', 'actividades_principales', 'supervisor_nombre',
+        'supervisor_correo', 'supervisor_telefono', 'tiempo_estimado', 'fecha_inicio', 'lugar_ejecucion',
+        'declaracion_aceptada',
+    ];
 
     protected function casts(): array
     {
@@ -36,7 +41,7 @@ class Proyecto extends Model
 
     public function objetivos(): HasMany
     {
-        return $this->hasMany(ProyectoObjetivo::class, 'proyecto_id')->orderBy('orden');
+        return $this->hasMany(ProyectoObjetivo::class, 'proyecto_id')->orderBy('id');
     }
 
     public function horarios(): HasMany
@@ -54,17 +59,11 @@ class Proyecto extends Model
         return $this->hasOne(Finalizacion::class, 'proyecto_id');
     }
 
-    /** Regla 3: solo con el proyecto aprobado se pueden registrar horas. */
     public function permiteRegistrarHoras(): bool
     {
         return $this->estado === self::APROBADO;
     }
 
-    /**
-     * R13: con la hoja de finalización enviada o aprobada ya no se agregan ni se borran
-     * registros, para que la fecha de finalización (R8) no cambie. Consulta la base de
-     * datos cada vez, así sirve también dentro de una transacción.
-     */
     public function registroCerrado(): bool
     {
         return $this->finalizacion()
@@ -72,7 +71,6 @@ class Proyecto extends Model
             ->exists();
     }
 
-    /** R8: fecha (AAAA-MM-DD) del último registro que cuenta, o null si no hay ninguno. */
     public function ultimoDiaRegistrado(): ?string
     {
         $fecha = $this->registros()->vigentes()->max('fecha');
@@ -80,7 +78,6 @@ class Proyecto extends Model
         return $fecha ? substr((string) $fecha, 0, 10) : null;
     }
 
-    /** Mientras está enviado o aprobado, el estudiante no lo puede editar. */
     public function editable(): bool
     {
         return in_array($this->estado, [self::BORRADOR, self::RECHAZADO], true);

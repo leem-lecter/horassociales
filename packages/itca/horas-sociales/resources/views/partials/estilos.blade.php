@@ -84,7 +84,7 @@
 .sse input[type=checkbox],.sse input[type=radio]{width:auto;min-height:0;accent-color:var(--rojo)}
 .sse input[type=file]{padding:6px}
 .sse input.con-error,.sse select.con-error,.sse textarea.con-error{border-color:var(--mal)}
-.sse .horario input{min-width:92px;padding:6px 8px}
+.sse .horario input{display:block;min-width:92px;padding:6px 8px;margin:2px 0}
 
 /* Botones: principal rojo; secundario blanco con borde gris, como "Imprimir" del portal */
 .sse .boton{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--rojo);background:var(--rojo);color:var(--sobre-rojo);border-radius:var(--radio);padding:7px 14px;font-weight:600;cursor:pointer;text-decoration:none;min-height:36px}

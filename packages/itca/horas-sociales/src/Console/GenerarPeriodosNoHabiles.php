@@ -33,7 +33,7 @@ class GenerarPeriodosNoHabiles extends Command
                     ->whereDate('fecha_inicio', $p['fecha_inicio'])
                     ->first() ?? new PeriodoNoHabil(['nombre' => $p['nombre'], 'fecha_inicio' => $p['fecha_inicio']]);
 
-                $periodo->fill(['tipo' => $p['tipo'], 'fecha_fin' => $p['fecha_fin'], 'origen' => 'automatico'])->save();
+                $periodo->fill(['fecha_fin' => $p['fecha_fin'], 'origen' => PeriodoNoHabil::AUTOMATICO])->save();
             }
 
             $this->info("{$anio}: ".count($periodos).' periodos listos.');

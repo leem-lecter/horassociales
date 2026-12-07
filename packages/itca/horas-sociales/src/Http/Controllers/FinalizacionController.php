@@ -43,7 +43,7 @@ class FinalizacionController extends Controller
             'editable' => $puede && (! $finalizacion || $finalizacion->editable()),
             'ultimo' => $ultimo,
             // Horas de este proyecto que el profesor aún no revisa: solo un aviso, no impide enviar.
-            'pendientes' => (int) $proyecto?->registros()->where('estado', Registro::PENDIENTE)->sum('horas'),
+            'pendientes' => (int) $proyecto?->registros()->where('estado', Registro::ENVIADO)->sum('horas'),
             // La fecha llega rellena con el último día registrado (R8).
             'fechaFin' => $finalizacion?->fecha_finalizacion?->format('Y-m-d') ?? $ultimo,
             'meses' => (int) config('horas-sociales.plazo_entrega_meses'),
@@ -79,7 +79,7 @@ class FinalizacionController extends Controller
         }
 
         $finalizacion = $proyecto->finalizacion()->first()
-            ?? new Finalizacion(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
+            ?? (new Finalizacion)->forceFill(['proyecto_id' => $proyecto->id, 'estado' => Finalizacion::BORRADOR]);
 
         // Enviada o aprobada no se cambia, aunque la pantalla deshabilite los campos.
         if ($finalizacion->exists && ! $finalizacion->editable()) {
@@ -103,7 +103,7 @@ class FinalizacionController extends Controller
 
         $finalizacion->fill($request->datosFinalizacion());
         if ($enviar) {
-            $finalizacion->fill([
+            $finalizacion->forceFill([
                 'estado' => Finalizacion::ENVIADO,
                 'enviado_at' => now(),
                 'comentario_coordinador' => null,

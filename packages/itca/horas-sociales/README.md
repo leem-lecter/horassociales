@@ -47,7 +47,7 @@ routes/
   proyecto.php                   Proyecto de trabajo, finalización y reglas (FBSSE-001 y 003)
   revision.php                   Vista del profesor del módulo (solo con SSE_VISTA_PROFESOR=true)
 database/
-  migrations/                    8 tablas con prefijo sse_ (6 archivos)
+  migrations/                    8 tablas con prefijo sse_ (un archivo por tabla)
   migrations-prueba/             Agrega carnet y rol a users. Solo con SSE_LOGIN_PRUEBA=true
   seeders/                       DatosDePruebaSeeder (solo para pruebas) y PeriodosNoHabilesSeeder
 resources/views/
@@ -81,14 +81,13 @@ tests/Feature/                   Pruebas automáticas del módulo (dependen del 
 | --- | --- | --- |
 | `sse_estudiantes` | FBSSE-001 y 003 | Datos del estudiante. Se enlaza con el usuario por el carnet (máximo 20 caracteres) |
 | `sse_proyectos` | FBSSE-001 | Institución, supervisor, fecha de inicio, estado y resolución |
-| `sse_proyecto_objetivos` | FBSSE-001 §3 | Actividades con objetivo y duración |
-| `sse_proyecto_horarios` | FBSSE-001 §4 | Horario AM y PM de lunes a domingo |
-| `sse_registros` | FBSSE-002 | Un día de servicio: fecha, actividad, horas, tipo y estado |
-| `sse_registro_evidencias` | FBSSE-002 | Fotos de evidencia de un registro (guarda la ruta, no la foto) |
+| `sse_proyecto_objetivos` | FBSSE-001 §3 | Actividades con objetivo y duración en horas |
+| `sse_proyecto_horarios` | FBSSE-001 §4 | Horario AM y PM de lunes a domingo, con hora de inicio y de fin |
+| `sse_registros` | FBSSE-002 | Un día de servicio de un proyecto: fecha, actividad, horas, tipo y estado |
+| `sse_evidencias` | FBSSE-002 | Fotos de evidencia de un registro (guarda la ruta, no la foto) |
 | `sse_finalizaciones` | FBSSE-003 | Hoja de finalización, una por proyecto |
 | `sse_periodos_no_habiles` | Regla nueva | Asuetos y vacaciones en que no se hacen horas |
 
-La columna `sse_registros.evidencia_ruta` ya no se usa: las fotos están en `sse_registro_evidencias`.
 Las migraciones ya aplicadas no se editan; si falta algo, se crea una migración nueva.
 
 ## Estados
@@ -98,7 +97,7 @@ Los valores están en las constantes de cada modelo. Se deben escribir tal cual,
 | Tabla | Valores | Espera revisión | Aprobado | Devuelto |
 | --- | --- | --- | --- | --- |
 | `sse_proyectos` | `borrador`, `enviado`, `aprobado`, `rechazado` | `enviado` | `aprobado` | `rechazado` |
-| `sse_registros` | `pendiente`, `aprobado`, `rechazado` | `pendiente` | `aprobado` | `rechazado` |
+| `sse_registros` | `enviado`, `aprobado`, `rechazado` | `enviado` | `aprobado` | `rechazado` |
 | `sse_finalizaciones` | `borrador`, `enviado`, `aprobado`, `rechazado` | `enviado` | `aprobado` | `rechazado` |
 
 Tipos de registro: `general` y `ambiental`. Tipos de carrera: `tecnico` (300 horas) e `ingenieria` (500 horas).
