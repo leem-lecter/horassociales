@@ -1,6 +1,6 @@
 <?php
 
-/* Datos de prueba con cuatro estudiantes y un profesor solo para el proyecto de pruebas */
+/* Datos de prueba con cinco estudiantes y un profesor solo para el proyecto de pruebas */
 
 namespace Itca\HorasSociales\Database\Seeders;
 
@@ -91,6 +91,9 @@ class DatosDePruebaSeeder extends Seeder
         foreach ($sabadosSegundo as $i => $fecha) {
             $this->registro($segundo, $fecha, $actividades[$i % 5], 8, Registro::GENERAL, $i === 0 ? Registro::ENVIADO : Registro::APROBADO);
         }
+
+        /* Ali en blanco sin proyectos ni horas para mostrar el sistema desde cero */
+        $this->usuario('149525', 'Ali Emmanuel Velasquez Gomez', 'ali.velasquez@ejemplo.edu.sv', 'estudiante');
     }
 
     private function finalizacion(Proyecto $p, $fecha): void

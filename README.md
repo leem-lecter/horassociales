@@ -120,6 +120,8 @@ El seeder crea estas cuentas. La contraseña es **`demo1234`** para todas:
 | `251234` | `demo1234` | Estudiante técnico con proyecto aprobado, horas aprobadas, en revisión y una no aprobada |
 | `250042` | `demo1234` | Estudiante de ingeniería con el proyecto enviado, esperando aprobación |
 | `249876` | `demo1234` | Estudiante a punto de terminar |
+| `248765` | `demo1234` | Estudiante con un proyecto finalizado y un segundo proyecto en curso |
+| `149525` | `demo1234` | Estudiante en blanco, sin proyectos ni horas |
 | `coordinador` | `demo1234` | Profesor |
 
 Si se ejecuta `db:seed` dos veces, los datos se actualizan sin duplicarse. Para empezar de cero, ejecutar
