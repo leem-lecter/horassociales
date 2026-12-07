@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Event;
 use Itca\HorasSociales\Database\Seeders\DatosDePruebaSeeder;
 use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Actions\GuardarProyecto;
+use Itca\HorasSociales\Actions\GuardarRegistro;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
-use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
@@ -110,7 +110,7 @@ class ProteccionesEntregaTest extends TestCase
 
         $this->post(route('sse.registro.guardar'), [
             'tipo' => Registro::GENERAL, 'fecha' => '2026-11-18', 'actividad' => 'Apoyo en la biblioteca', 'horas' => '4',
-        ])->assertSessionHasErrors(['proyecto' => RegistroRequest::MENSAJE_R1]);
+        ])->assertSessionHasErrors(['proyecto' => GuardarRegistro::SIN_PROYECTO_APROBADO]);
 
         $this->assertDatabaseCount('sse_registros', 0);
     }

@@ -4,20 +4,26 @@
 
 @section('sse-contenido')
     @php
+        /*
+         Pantalla del registro diario
+         A la izquierda el formulario para enviar un día de servicio social y a la derecha
+         la tabla de registros del proyecto elegido separada en control general y medio ambiente
+         El servidor revisa todas las reglas y el script de abajo solo adelanta los avisos
+        */
         $estados = [
-            'enviado' => ['aviso', 'En revisión'], 'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
+            'enviado' => ['aviso', 'En revisión'],
+            'aprobado' => ['ok', 'Aprobado'],
+            'rechazado' => ['mal', 'No aprobado'],
         ];
-        $fecha = fn ($f) => $f->locale('es')->isoFormat('D MMM YYYY');
+        $fechaCorta = fn ($fecha) => $fecha->locale('es')->isoFormat('D MMM YYYY');
         $esAmbiental = $pestana === 'ambiental';
         $tipoElegido = old('tipo', $pestana);
-        $maxDia = (int) config('horas-sociales.max_horas_por_dia');
+        $maxHorasDia = (int) config('horas-sociales.max_horas_por_dia');
         $maxFotos = (int) config('horas-sociales.max_fotos');
-        $maxKb = (int) config('horas-sociales.max_kb_foto');
-        $mbFoto = round($maxKb / 1024, 1);
-        $total = $registros->where('estado', '!=', 'rechazado')->sum('horas');
-        $errorFotos = $errors->first('fotos') ?: collect($errors->get('fotos.*'))->flatten()->first();
-        $ayudaFotos = "Obligatorias en medio ambiente. Hasta {$maxFotos} fotos; se achican solas antes de enviarlas.";
-        $o = ['dis' => ! $activo, 'req' => true];
+        $maxKbFoto = (int) config('horas-sociales.max_kb_foto');
+        $maxMbFoto = round($maxKbFoto / 1024, 1);
+        $errorFotos = $errors->first('fotos*');
+        $ayudaFotos = "Obligatorias en medio ambiente. Hasta {$maxFotos} fotos de {$maxMbFoto} MB cada una.";
         $tipos = ['general' => 'Servicio social general', 'ambiental' => 'Cuido y conservación del medio ambiente'];
         $columnas = $esAmbiental ? 5 : 4;
     @endphp
@@ -58,12 +64,12 @@
             <header><h2>Nuevo registro</h2></header>
 
             <div class="pila junta">
-                @include('horas-sociales::partials.campo', ['name' => 'fecha', 'label' => 'Fecha', 'valor' => $hoy, 'tipo' => 'date', 'ayuda' => 'No se aceptan asuetos ni vacaciones.'] + $o)
+                @include('horas-sociales::partials.campo', ['name' => 'fecha', 'label' => 'Fecha', 'valor' => $hoy, 'tipo' => 'date', 'ayuda' => 'No se aceptan asuetos ni vacaciones.', 'req' => true, 'dis' => ! $activo])
                 @include('horas-sociales::partials.dias-no-habiles', ['periodos' => $periodos, 'anios' => $anios])
             </div>
-            @include('horas-sociales::partials.campo', ['name' => 'tipo', 'label' => 'Tipo de actividad', 'valor' => $pestana, 'opciones' => $tipos] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'actividad', 'label' => 'Actividad desarrollada', 'tipo' => 'area'] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'horas', 'label' => 'Total de horas del día', 'numerico' => 1, 'ayuda' => "Solo horas enteras. Máximo {$maxDia} por día."] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'tipo', 'label' => 'Tipo de actividad', 'valor' => $pestana, 'opciones' => $tipos, 'req' => true, 'dis' => ! $activo])
+            @include('horas-sociales::partials.campo', ['name' => 'actividad', 'label' => 'Actividad desarrollada', 'tipo' => 'area', 'req' => true, 'dis' => ! $activo])
+            @include('horas-sociales::partials.campo', ['name' => 'horas', 'label' => 'Total de horas del día', 'numerico' => 1, 'ayuda' => "Solo horas enteras. Máximo {$maxHorasDia} por día.", 'req' => true, 'dis' => ! $activo])
 
             <label class="campo" for="c-fotos" id="caja-fotos" @if ($tipoElegido !== 'ambiental') hidden @endif>
                 <span>Fotos de evidencia</span>
@@ -102,19 +108,19 @@
                         </tr>
                     </thead>
                     <tbody>
-                    @forelse ($registros as $r)
+                    @forelse ($registros as $registro)
                         <tr>
-                            <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
-                            <td>{{ $r->actividad }}
-                                @if ($r->comentario_coordinador)
-                                    <br><small class="comentario{{ $r->estado === 'rechazado' ? ' mal' : '' }}">Coordinador: {{ $r->comentario_coordinador }}</small>
+                            <td class="sin-corte">{{ $fechaCorta($registro->fecha) }}</td>
+                            <td>{{ $registro->actividad }}
+                                @if ($registro->comentario_coordinador)
+                                    <br><small class="comentario{{ $registro->estado === 'rechazado' ? ' mal' : '' }}">Coordinador: {{ $registro->comentario_coordinador }}</small>
                                 @endif
                             </td>
-                            <td class="num">{{ $r->horas }}</td>
+                            <td class="num">{{ $registro->horas }}</td>
                             @if ($esAmbiental)
                                 <td class="sin-corte">
-                                    @forelse ($r->evidencias as $i => $ev)
-                                        <a href="{{ route('sse.registro.foto', [$r, $ev]) }}" target="_blank" rel="noopener" title="{{ $ev->nombre_original }}">Foto {{ $i + 1 }}</a>@if (! $loop->last)<br>@endif
+                                    @forelse ($registro->evidencias as $numero => $evidencia)
+                                        <a href="{{ route('sse.registro.foto', [$registro, $evidencia]) }}" target="_blank" rel="noopener" title="{{ $evidencia->nombre_original }}">Foto {{ $numero + 1 }}</a>@if (! $loop->last)<br>@endif
                                     @empty
                                         <span class="gris">—</span>
                                     @endforelse
@@ -122,10 +128,10 @@
                             @endif
                             <td>
                                 <div class="estado-acciones">
-                                    <span class="pastilla {{ $estados[$r->estado][0] }}">{{ $estados[$r->estado][1] }}</span>
-                                    @if ($r->borrable() && ! $cerrado)
-                                        <form method="POST" action="{{ route('sse.registro.borrar', $r) }}"
-                                              data-confirmar="¿Eliminar el registro del {{ $fecha($r->fecha) }}?{{ $r->evidencias->isNotEmpty() ? ' También se borran sus fotos.' : '' }}">
+                                    <span class="pastilla {{ $estados[$registro->estado][0] }}">{{ $estados[$registro->estado][1] }}</span>
+                                    @if ($registro->borrable() && ! $cerrado)
+                                        <form method="POST" action="{{ route('sse.registro.borrar', $registro) }}"
+                                              data-confirmar="¿Eliminar el registro del {{ $fechaCorta($registro->fecha) }}?{{ $registro->evidencias->isNotEmpty() ? ' También se borran sus fotos.' : '' }}">
                                             @csrf
                                             @method('DELETE')
                                             <button class="boton plano chico">Eliminar</button>
@@ -139,7 +145,7 @@
                     @endforelse
                     </tbody>
                     <tfoot>
-                        <tr><td colspan="2">Total de horas (sin las no aprobadas)</td><td class="num">{{ $total }}</td><td colspan="{{ $columnas - 3 }}"></td></tr>
+                        <tr><td colspan="2">Total de horas (sin las no aprobadas)</td><td class="num">{{ $totalHoras }}</td><td colspan="{{ $columnas - 3 }}"></td></tr>
                     </tfoot>
                 </table>
             </div>
@@ -147,10 +153,10 @@
     </div>
 
     <script>
-        // Eliminar: pide confirmación antes de enviar el formulario.
-        document.addEventListener('submit', function (ev) {
-            var mensaje = ev.target.getAttribute('data-confirmar');
-            if (mensaje && ! window.confirm(mensaje)) ev.preventDefault();
+        /* Pide confirmación antes de eliminar un registro */
+        document.addEventListener('submit', function (evento) {
+            var mensaje = evento.target.getAttribute('data-confirmar');
+            if (mensaje && ! window.confirm(mensaje)) evento.preventDefault();
         });
     </script>
 
@@ -160,156 +166,78 @@
             (function () {
                 var hoy = @json($hoy);
                 var inicio = @json($inicio);
-                var horasPorDia = @json((object) $horasPorDia);
-                var maxDia = @json($maxDia);
                 var maxFotos = @json($maxFotos);
-                var maxBytes = @json($maxKb * 1024);
-                var mbFoto = @json($mbFoto);
-                var largo = sseAvisoFecha.largo;
+                var maxBytesFoto = @json($maxKbFoto * 1024);
+                var maxMbFoto = @json($maxMbFoto);
+                var ayudaFotos = @json($ayudaFotos);
 
-                var form = document.getElementById('form-registro');
+                var formulario = document.getElementById('form-registro');
                 var fecha = document.getElementById('c-fecha');
                 var tipo = document.getElementById('c-tipo');
-                var horas = document.getElementById('c-horas');
-                var caja = document.getElementById('caja-fotos');
+                var cajaFotos = document.getElementById('caja-fotos');
                 var fotos = document.getElementById('c-fotos');
+                var avisoFotos = cajaFotos.querySelector('small');
                 var boton = document.getElementById('enviar-registro');
 
-                // Campos de solo números: se borra al instante cualquier letra o símbolo.
-                document.addEventListener('input', function (ev) {
-                    if (ev.target.matches('[data-solo-numeros]')) {
-                        ev.target.value = ev.target.value.replace(/\D/g, '');
+                /* En el campo de horas se borra al instante cualquier letra o símbolo */
+                document.addEventListener('input', function (evento) {
+                    if (evento.target.matches('[data-solo-numeros]')) {
+                        evento.target.value = evento.target.value.replace(/\D/g, '');
                     }
                 });
 
-                // Fecha: R4 (no futura ni antes del inicio) y R5 (día no hábil), con el mismo mensaje del servidor.
+                /* R4 y R5 avisan al elegir la fecha con el mismo mensaje del servidor */
                 fecha.max = hoy;
                 if (inicio) fecha.min = inicio;
                 sseAvisoFecha({
                     campo: fecha,
                     periodos: @json($periodos),
                     ayuda: 'No se aceptan asuetos ni vacaciones.',
-                    antes: function (f) {
-                        if (f > hoy) return 'La fecha no puede ser futura.';
-                        if (inicio && f < inicio) return 'Es anterior al inicio de tu proyecto (' + largo(inicio) + ').';
+                    antes: function (dia) {
+                        if (dia > hoy) return 'La fecha no puede ser futura.';
+                        if (inicio && dia < inicio) return 'Es anterior al inicio de tu proyecto (' + sseAvisoFecha.largo(inicio) + ').';
                         return '';
                     },
                 });
 
-                // Horas: R3 (enteras, de 1 a 8) y R2 (lo que le queda a ese día).
-                var avisoHoras = horas.parentNode.querySelector('small');
-                var ayudaHoras = 'Solo horas enteras. Máximo ' + maxDia + ' por día.';
-                function revisarHoras() {
-                    var f = fecha.value, h = horas.value, ya = horasPorDia[f] || 0, quedan = maxDia - ya;
-                    var problema = '', info = '';
-                    if (h !== '' && (+h < 1 || +h > maxDia)) {
-                        problema = 'Escribe horas enteras, de 1 a ' + maxDia + '.';
-                    } else if (f && ya) {
-                        var dia = 'El ' + largo(f) + ' ya tiene ' + ya + ' h registradas';
-                        if (quedan <= 0) problema = dia + ': es el máximo de ' + maxDia + ' por día.';
-                        else if (h !== '' && +h > quedan) problema = dia + '. Puedes agregar hasta ' + quedan + ' h (máximo ' + maxDia + ' por día).';
-                        else info = 'Ese día ya tienes ' + ya + ' h; puedes agregar hasta ' + quedan + '.';
-                    }
-                    horas.setCustomValidity(problema);
-                    horas.classList.toggle('con-error', !! problema);
-                    avisoHoras.classList.toggle('error', !! problema);
-                    avisoHoras.textContent = problema || info || ayudaHoras;
-                }
-                horas.addEventListener('input', revisarHoras);
-                fecha.addEventListener('change', revisarHoras);
-                fecha.addEventListener('input', revisarHoras);
-                if (! avisoHoras.classList.contains('error')) revisarHoras();
-
-                // Tipo: el campo de fotos solo aparece (y solo se envía) en medio ambiente.
-                var avisoFotos = caja.querySelector('small');
-                var ayudaFotos = avisoFotos.classList.contains('error') ? @json($ayudaFotos) : avisoFotos.textContent;
-                var procesando = false;
-
-                function revisarFotos(mostrar) {
-                    var amb = tipo.value === 'ambiental', lista = Array.prototype.slice.call(fotos.files), problema = '';
-                    var total = lista.reduce(function (t, a) { return t + a.size; }, 0);
-                    if (amb && ! lista.length) problema = 'Sube al menos una foto de evidencia: es obligatoria para las horas de medio ambiente.';
+                /* R7 revisa cantidad y tamaño de las fotos antes de enviarlas */
+                function revisarFotos(mostrarAviso) {
+                    var esAmbiental = tipo.value === 'ambiental';
+                    var lista = Array.prototype.slice.call(fotos.files);
+                    var problema = '';
+                    if (! lista.length) problema = 'Sube al menos una foto de evidencia: es obligatoria para las horas de medio ambiente.';
                     else if (lista.length > maxFotos) problema = 'Puedes subir hasta ' + maxFotos + ' fotos por registro.';
-                    else if (lista.some(function (a) { return a.size > maxBytes; })) problema = 'Cada foto debe ser JPG, PNG o WEBP de hasta ' + mbFoto + ' MB.';
-                    fotos.setCustomValidity(amb ? problema : '');
-                    if (! mostrar) return;
-                    var mostrarError = !! problema && lista.length > 0;
-                    fotos.classList.toggle('con-error', mostrarError);
-                    avisoFotos.classList.toggle('error', mostrarError);
-                    avisoFotos.textContent = mostrarError ? problema
-                        : (lista.length ? lista.length + (lista.length === 1 ? ' foto lista' : ' fotos listas') + ' (' + (total / 1048576).toFixed(1) + ' MB).' : ayudaFotos);
-                }
+                    else if (lista.some(function (foto) { return foto.size > maxBytesFoto; })) problema = 'Cada foto debe ser JPG, PNG o WEBP de hasta ' + maxMbFoto + ' MB.';
+                    fotos.setCustomValidity(esAmbiental ? problema : '');
+                    if (! mostrarAviso) return;
 
+                    var hayError = problema !== '' && lista.length > 0;
+                    fotos.classList.toggle('con-error', hayError);
+                    avisoFotos.classList.toggle('error', hayError);
+                    if (hayError) avisoFotos.textContent = problema;
+                    else if (lista.length === 1) avisoFotos.textContent = '1 foto lista.';
+                    else if (lista.length > 1) avisoFotos.textContent = lista.length + ' fotos listas.';
+                    else avisoFotos.textContent = ayudaFotos;
+                }
+                fotos.addEventListener('change', function () { revisarFotos(true); });
+
+                /* El campo de fotos solo aparece y solo se envía en medio ambiente */
                 function cambiarTipo() {
-                    var amb = tipo.value === 'ambiental';
-                    caja.hidden = ! amb;
-                    fotos.disabled = ! amb;
+                    var esAmbiental = tipo.value === 'ambiental';
+                    cajaFotos.hidden = ! esAmbiental;
+                    fotos.disabled = ! esAmbiental;
                     revisarFotos(false);
                 }
                 tipo.addEventListener('change', cambiarTipo);
                 cambiarTipo();
 
-                // Fotos: cada una se achica a 1600 px en JPEG antes de enviarla, para no pasar el límite de PHP.
-                var MAX_LADO = 1600, CALIDAD = 0.82;
-                function achicar(archivo) {
-                    return new Promise(function (listo) {
-                        if (! /^image\//.test(archivo.type)) return listo(archivo);
-                        var url = URL.createObjectURL(archivo), img = new Image();
-                        img.onload = function () {
-                            var escala = Math.min(1, MAX_LADO / Math.max(img.naturalWidth, img.naturalHeight));
-                            if (escala === 1 && archivo.size <= maxBytes && /jpeg|png|webp/.test(archivo.type)) {
-                                URL.revokeObjectURL(url);
-                                return listo(archivo);
-                            }
-                            var lienzo = document.createElement('canvas');
-                            lienzo.width = Math.round(img.naturalWidth * escala);
-                            lienzo.height = Math.round(img.naturalHeight * escala);
-                            var ctx = lienzo.getContext('2d');
-                            ctx.fillStyle = '#fff';
-                            ctx.fillRect(0, 0, lienzo.width, lienzo.height);
-                            ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
-                            URL.revokeObjectURL(url);
-                            lienzo.toBlob(function (blob) {
-                                if (! blob) return listo(archivo);
-                                var nombre = archivo.name.replace(/\.[^.]+$/, '') + '.jpg';
-                                listo(new File([blob], nombre, { type: 'image/jpeg', lastModified: Date.now() }));
-                            }, 'image/jpeg', CALIDAD);
-                        };
-                        img.onerror = function () { URL.revokeObjectURL(url); listo(archivo); };
-                        img.src = url;
-                    });
-                }
-
-                fotos.addEventListener('change', function () {
-                    var lista = Array.prototype.slice.call(fotos.files);
-                    if (! lista.length || lista.length > maxFotos || typeof DataTransfer === 'undefined') {
-                        revisarFotos(true);
-                        return;
-                    }
-                    procesando = true;
-                    boton.disabled = true;
-                    avisoFotos.classList.remove('error');
-                    avisoFotos.textContent = 'Preparando las fotos…';
-                    Promise.all(lista.map(achicar)).then(function (listas) {
-                        var dt = new DataTransfer();
-                        listas.forEach(function (a) { dt.items.add(a); });
-                        fotos.files = dt.files;
-                    }).catch(function () {
-                        // Si el navegador no puede achicarlas, se envían como están y el servidor revisa el tamaño.
-                    }).then(function () {
-                        procesando = false;
-                        boton.disabled = false;
-                        revisarFotos(true);
-                    });
-                });
-
-                // Enviar: se desactiva el botón para que un doble clic no mande el registro dos veces.
-                form.addEventListener('submit', function (ev) {
-                    if (procesando) { ev.preventDefault(); return; }
+                /* Se desactiva el botón al enviar para que un doble clic no mande el registro dos veces */
+                formulario.addEventListener('submit', function () {
                     boton.disabled = true;
                     boton.textContent = 'Enviando…';
                 });
-                // Al volver con el botón "atrás" del navegador, el botón queda activo otra vez.
+
+                /* Al volver con el botón atrás del navegador el botón queda activo otra vez */
                 window.addEventListener('pageshow', function () {
                     boton.disabled = false;
                     boton.textContent = 'Enviar a revisión';
