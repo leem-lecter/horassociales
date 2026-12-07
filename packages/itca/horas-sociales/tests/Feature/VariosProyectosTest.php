@@ -143,6 +143,34 @@ class VariosProyectosTest extends TestCase
         ])->assertSessionHasNoErrors();
     }
 
+    public function test_mi_avance_lista_todos_los_proyectos_y_suma_la_meta(): void
+    {
+        $cultura = $this->proyecto('Casa de la cultura', Proyecto::APROBADO);
+        $this->registro($this->biblioteca, 'Ordenar libros', ['horas' => 240, 'estado' => Registro::APROBADO]);
+        $this->registro($cultura, 'Sembrar árboles', ['horas' => 60, 'estado' => Registro::APROBADO, 'tipo' => Registro::AMBIENTAL]);
+
+        $this->actingAs($this->usuario)->get(route('sse.panel'))
+            ->assertOk()
+            ->assertSee('Mis proyectos')
+            ->assertSee('Biblioteca municipal')
+            ->assertSee('Casa de la cultura')
+            ->assertSee('Completaste tus 300 horas de servicio social.');
+    }
+
+    public function test_la_ficha_del_profesor_muestra_el_proyecto_elegido(): void
+    {
+        $cultura = $this->proyecto('Casa de la cultura', Proyecto::APROBADO);
+        $this->registro($this->biblioteca, 'Ordenar libros');
+        $this->registro($cultura, 'Pintar murales');
+        $profesor = $this->crearUsuario('coordinador', 'profesor');
+
+        $this->actingAs($profesor)->get(route('sse.revision.estudiante', ['estudiante' => $this->estudiante, 'proyecto' => $this->biblioteca->id]))
+            ->assertOk()
+            ->assertSee('Ordenar libros')
+            ->assertDontSee('Pintar murales')
+            ->assertSee('Casa de la cultura · Aprobado');
+    }
+
     private function guardarProyectoNuevo(string $institucion)
     {
         return $this->actingAs($this->usuario)->from(route('sse.proyecto'))
@@ -159,9 +187,9 @@ class VariosProyectosTest extends TestCase
         ]);
     }
 
-    private function registro(Proyecto $proyecto, string $actividad): Registro
+    private function registro(Proyecto $proyecto, string $actividad, array $datos = []): Registro
     {
-        return Registro::forceCreate([
+        return Registro::forceCreate($datos + [
             'proyecto_id' => $proyecto->id,
             'fecha' => '2026-11-18',
             'actividad' => $actividad,
@@ -187,7 +215,7 @@ class VariosProyectosTest extends TestCase
         ];
     }
 
-    private function crearUsuario(string $carnet)
+    private function crearUsuario(string $carnet, string $rol = 'estudiante')
     {
         $modelo = config('horas-sociales.modelo_usuario');
 
@@ -195,8 +223,8 @@ class VariosProyectosTest extends TestCase
             'name' => "Usuario {$carnet}",
             'email' => "{$carnet}@ejemplo.test",
             'password' => bcrypt('demo1234'),
-            config('horas-sociales.campo_carnet') => $carnet,
-            config('horas-sociales.campo_rol') => 'estudiante',
+            config('horas-sociales.campo_carnet') => $rol === 'estudiante' ? $carnet : null,
+            config('horas-sociales.campo_rol') => $rol,
         ]);
     }
 }

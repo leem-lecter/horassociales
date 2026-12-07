@@ -25,7 +25,13 @@ class PanelController extends Controller
         return view('horas-sociales::panel', [
             'estudiante' => $estudiante,
             'resumen' => Resumen::de($estudiante),
-            'proyecto' => $estudiante->proyectos()->latest('id')->first(),
+            // Todos sus proyectos con sus horas: pueden ser varios proyectos pequeños que suman la meta.
+            'proyectos' => $estudiante->proyectos()
+                ->with('finalizacion')
+                ->withSum(['registros as horas_aprobadas' => fn ($q) => $q->where('estado', Registro::APROBADO)], 'horas')
+                ->withSum(['registros as horas_en_revision' => fn ($q) => $q->where('estado', Registro::ENVIADO)], 'horas')
+                ->latest('id')
+                ->get(),
             'ultimos' => $estudiante->registros()->orderByDesc('fecha')->limit(6)->get(),
             'noAprobados' => $estudiante->registros()->where('estado', Registro::RECHAZADO)->count(),
         ]);

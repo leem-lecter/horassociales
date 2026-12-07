@@ -62,9 +62,11 @@
         <p class="gris texto-chico sep-arriba-chico">Las cifras suman todos sus proyectos.</p>
     </section>
 
-    @if ($otrosProyectos)
-        <p class="nota">Tiene {{ $otrosProyectos === 1 ? 'otro proyecto anterior' : $otrosProyectos.' proyectos anteriores' }}. Aquí se muestra el más reciente.</p>
+    @if ($resumen->meta && ! $resumen->faltan && $resumen->ambientalAprobadas >= $resumen->metaAmbiental)
+        <p class="nota ok"><b>Completó la meta de {{ $resumen->meta }} horas</b>, con el {{ config('horas-sociales.porcentaje_ambiental') }} % de medio ambiente, sumando las horas aprobadas de todos sus proyectos.</p>
     @endif
+
+    @include('horas-sociales::partials.selector-proyecto', ['ruta' => 'sse.revision.estudiante', 'parametros' => ['estudiante' => $estudiante]])
 
     <section class="hoja">
         <header><h2>Datos del estudiante</h2></header>
@@ -154,8 +156,8 @@
         <header>
             <h2>Registro diario</h2>
             <nav class="pestanas" aria-label="Hojas del registro">
-                <a href="{{ route('sse.revision.estudiante', $estudiante) }}#registros" @if (! $esAmbiental) aria-current="page" @endif>Control general</a>
-                <a href="{{ route('sse.revision.estudiante', ['estudiante' => $estudiante, 'pestana' => 'ambiental']) }}#registros" @if ($esAmbiental) aria-current="page" @endif>Medio ambiente ({{ config('horas-sociales.porcentaje_ambiental') }} %)</a>
+                <a href="{{ route('sse.revision.estudiante', ['estudiante' => $estudiante, 'proyecto' => $proyecto?->id]) }}#registros" @if (! $esAmbiental) aria-current="page" @endif>Control general</a>
+                <a href="{{ route('sse.revision.estudiante', ['estudiante' => $estudiante, 'proyecto' => $proyecto?->id, 'pestana' => 'ambiental']) }}#registros" @if ($esAmbiental) aria-current="page" @endif>Medio ambiente ({{ config('horas-sociales.porcentaje_ambiental') }} %)</a>
             </nav>
         </header>
         @if ($cerrado)

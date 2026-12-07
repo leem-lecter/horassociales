@@ -11,6 +11,7 @@ use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Models\Registro;
 use Itca\HorasSociales\Support\Fechas;
+use Itca\HorasSociales\Support\ProyectoElegido;
 use Itca\HorasSociales\Support\Resumen;
 
 /**
@@ -70,8 +71,9 @@ class RevisionController extends Controller
     public function estudiante(Request $request, Estudiante $estudiante)
     {
         $pestana = $request->query('pestana') === Registro::AMBIENTAL ? Registro::AMBIENTAL : Registro::GENERAL;
-        // Igual que las pantallas del estudiante: se trabaja con su proyecto más reciente.
-        $proyecto = $estudiante->proyectos()->with(['objetivos', 'horarios', 'finalizacion'])->latest('id')->first();
+        // Igual que las pantallas del estudiante: el proyecto elegido o el más reciente.
+        $proyecto = ProyectoElegido::de($estudiante, $request->query('proyecto'));
+        $proyecto?->load(['objetivos', 'horarios', 'finalizacion']);
 
         $registros = $proyecto
             ? $proyecto->registros()->with('evidencias')->where('tipo', $pestana)->orderBy('fecha')->orderBy('id')->get()
@@ -82,7 +84,7 @@ class RevisionController extends Controller
             'resumen' => Resumen::de($estudiante),
             'proyecto' => $proyecto,
             'finalizacion' => $proyecto?->finalizacion,
-            'otrosProyectos' => max(0, $estudiante->proyectos()->count() - 1),
+            'proyectos' => $estudiante->proyectos()->latest('id')->get(['id', 'institucion', 'estado']),
             'pestana' => $pestana,
             'registros' => $registros,
             'cerrado' => (bool) $proyecto?->registroCerrado(),
