@@ -146,8 +146,6 @@ La pantalla de Reglas las recuerda al estudiante.
 
 ## Limitaciones conocidas
 
-- **Eliminar un registro** revisa R13 sin bloquear al estudiante. Si la hoja de finalización se envía justo en ese
-  instante, la fecha puede dejar de coincidir (R8). El profesor tendría que devolverla.
 - **Proyecto más reciente:** las pantallas trabajan con el proyecto más reciente del estudiante. Si hay varios
   proyectos, las pantallas no muestran una lista para elegir.
 - **Periodos manuales:** no hay pantalla para agregarlos. Se hacen directamente en la tabla.

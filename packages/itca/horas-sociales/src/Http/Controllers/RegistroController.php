@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Evidencia;
@@ -161,25 +162,17 @@ class RegistroController extends Controller
     }
 
     /** Borra un registro propio que no esté aprobado, con sus fotos (R11). */
-    public function borrar(Request $request, Registro $registro)
+    public function borrar(Request $request, Registro $registro, BorrarRegistro $borrarRegistro)
     {
         $estudiante = $this->estudiante($request);
         abort_unless($estudiante && (int) $registro->proyecto->estudiante_id === (int) $estudiante->id, 404);
 
         $volver = redirect()->route('sse.registro', ['pestana' => $registro->tipo]);
+        $motivo = $borrarRegistro($estudiante, $registro);
 
-        if (! $registro->borrable()) {
-            return $volver->with('sse_error', 'Este registro ya fue aprobado y no se puede borrar.');
-        }
-
-        // R13: con la hoja de finalización enviada, borrar movería la fecha de finalización (R8).
-        if ($registro->proyecto?->registroCerrado()) {
-            return $volver->with('sse_error', 'Ya enviaste tu hoja de finalización: los registros de este proyecto ya no se pueden borrar.');
-        }
-
-        $registro->borrarConFotos();
-
-        return $volver->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
+        return $motivo
+            ? $volver->with('sse_error', $motivo)
+            : $volver->with('sse_aviso', 'Registro del '.Fechas::larga($registro->fecha).' eliminado.');
     }
 
     /** Muestra una foto de evidencia. Solo la ven el estudiante dueño y el profesor. */

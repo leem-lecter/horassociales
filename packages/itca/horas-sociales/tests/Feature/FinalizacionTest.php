@@ -5,6 +5,7 @@ namespace Itca\HorasSociales\Tests\Feature;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Http\Controllers\FinalizacionController;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
@@ -263,6 +264,27 @@ class FinalizacionTest extends TestCase
         $this->actingAs($this->usuario)->from(route('sse.registro'))
             ->delete(route('sse.registro.borrar', $registro))
             ->assertSessionHas('sse_error', 'Ya enviaste tu hoja de finalización: los registros de este proyecto ya no se pueden borrar.');
+        $this->assertModelExists($registro);
+    }
+
+    public function test_r8_borrar_revisa_la_hoja_otra_vez_con_el_bloqueo(): void
+    {
+        /* Otra pestaña cargó el registro antes de que se enviara la hoja */
+        $registro = $this->registro();
+        $this->finalizacion(Finalizacion::ENVIADO);
+
+        $motivo = app(BorrarRegistro::class)($this->estudiante, $registro);
+
+        $this->assertSame(BorrarRegistro::HOJA_ENVIADA, $motivo);
+        $this->assertModelExists($registro);
+    }
+
+    public function test_borrar_un_registro_que_otra_pestana_ya_aprobo(): void
+    {
+        $registro = $this->registro();
+        Registro::whereKey($registro->id)->update(['estado' => Registro::APROBADO]);
+
+        $this->assertSame(BorrarRegistro::YA_APROBADO, app(BorrarRegistro::class)($this->estudiante, $registro));
         $this->assertModelExists($registro);
     }
 
