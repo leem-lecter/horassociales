@@ -101,7 +101,6 @@ class FinalizacionRequest extends FormRequest
             'institucion_direccion' => [$req, 'string', 'max:255'],
             'institucion_telefono' => [$req, 'digits:8'],
             'institucion_correo' => [$req, 'email', 'max:255'],
-            'fecha_finalizacion' => ['bail', $req, 'date_format:Y-m-d'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -115,8 +114,6 @@ class FinalizacionRequest extends FormRequest
             'string' => 'Escribe un texto.',
             'max' => 'Es demasiado largo: máximo :max caracteres.',
             'digits' => 'Escribe solo números: :digits cifras.',
-            'fecha_finalizacion.required' => 'Elige la fecha de finalización.',
-            'fecha_finalizacion.date_format' => 'Escribe una fecha válida.',
         ];
     }
 
@@ -130,7 +127,7 @@ class FinalizacionRequest extends FormRequest
     public function datosFinalizacion(): array
     {
         return $this->safe()->only([
-            'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'fecha_finalizacion', 'observaciones',
+            'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'observaciones',
         ]);
     }
 }

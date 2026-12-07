@@ -18,7 +18,7 @@ class Finalizacion extends Model
     protected $table = 'sse_finalizaciones';
 
     protected $fillable = [
-        'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'fecha_finalizacion', 'observaciones',
+        'institucion_direccion', 'institucion_telefono', 'institucion_correo', 'observaciones',
     ];
 
     protected function casts(): array

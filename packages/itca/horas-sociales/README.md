@@ -116,7 +116,7 @@ Cada regla se revisa en el servidor, aunque la pantalla también avise antes.
 | R5 | No se registran horas en días no hábiles, y el proyecto no puede iniciar en uno | Registro diario y proyecto |
 | R6 | Al menos el 20 % de la meta en medio ambiente; aviso en el panel mientras falte | Mi avance |
 | R7 | Los registros de medio ambiente piden al menos una foto | Registro diario |
-| R8 | La fecha de finalización coincide con el último día con horas (sin contar rechazados) | Finalización y revisión del profesor |
+| R8 | La fecha de finalización la pone el servidor al enviar la hoja: el último día con horas del proyecto (sin contar rechazados) | Finalización y revisión del profesor |
 | R9 | Fecha límite de entrega: 6 meses después de la fecha de finalización | Finalización |
 | R10 | Un proyecto enviado o aprobado no se edita. "Editar y volver a enviar" lo regresa a borrador sin perder datos (si estaba aprobado, deja de permitir registrar horas) | Proyecto de trabajo |
 | R11 | Un registro aprobado no se edita ni se borra | Registro diario |

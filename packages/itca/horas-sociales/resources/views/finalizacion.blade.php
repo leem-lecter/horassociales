@@ -16,12 +16,13 @@
         $lista = fn (array $valores) => array_combine($valores, $valores);
         $Est = \Itca\HorasSociales\Models\Estudiante::class;
         $largo = fn ($fecha) => \Itca\HorasSociales\Support\Fechas::larga($fecha);
-        // Fecha que se muestra: lo que se acaba de enviar (si hubo error) o lo guardado.
-        $fechaVista = old('fecha_finalizacion', $fechaFin);
-        $limite = $fechaVista && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaVista)
-            ? \Itca\HorasSociales\Models\Finalizacion::limitePara($fechaVista)->format('Y-m-d')
-            : null;
-        $ayudaFecha = $ultimo ? 'Tu último registro es del '.$largo($ultimo).'.' : 'Todavía no tienes horas registradas.';
+        /* La fecha de finalización no se escribe porque la pone el servidor al enviar la hoja */
+        $limite = $fechaFin ? \Itca\HorasSociales\Models\Finalizacion::limitePara($fechaFin)->format('Y-m-d') : null;
+        $ayudaFecha = match (true) {
+            (bool) $f?->fecha_finalizacion => 'Se fijó al enviar la hoja.',
+            (bool) $ultimo => 'Es tu último día con horas en este proyecto. Se fija al enviar la hoja.',
+            default => 'Todavía no tienes horas registradas.',
+        };
     @endphp
 
     <div>
@@ -58,11 +59,11 @@
         <p class="nota aviso">Tienes <b>{{ $pendientes }} {{ $pendientes === 1 ? 'hora' : 'horas' }} en revisión</b> en este proyecto. Conviene esperar a que el coordinador las revise antes de finalizar: al enviar la hoja ya no podrás borrar registros.</p>
     @endif
 
-    @if ($puede)
-        <p class="nota" id="nota-limite" @if (! $limite) hidden @endif>
+    @if ($puede && $limite)
+        <p class="nota">
             {{ $estado === 'borrador' || $estado === 'rechazado' ? 'Si terminas el' : 'Terminaste el' }}
-            <span data-fin>{{ $fechaVista && $limite ? $largo($fechaVista) : '' }}</span>, tienes hasta el
-            <b data-limite>{{ $limite ? $largo($limite) : '' }}</b> para entregar la documentación al coordinador.
+            {{ $largo($fechaFin) }}, tienes hasta el
+            <b>{{ $largo($limite) }}</b> para entregar la documentación al coordinador.
             Después de {{ $meses }} meses el servicio social se anula.
         </p>
     @endif
@@ -97,7 +98,7 @@
             @include('horas-sociales::partials.campo', ['name' => 'institucion_telefono', 'label' => 'Teléfono', 'valor' => $f?->institucion_telefono ?? $p?->institucion_telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'institucion_correo', 'label' => 'Correo electrónico institucional', 'valor' => $f?->institucion_correo ?? $p?->supervisor_correo, 'tipo' => 'email'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'x_inicio', 'label' => 'Fecha de inicio', 'valor' => $p?->fecha_inicio, 'tipo' => 'date', 'dis' => true, 'ayuda' => 'Viene de tu proyecto de trabajo.'])
-            @include('horas-sociales::partials.campo', ['name' => 'fecha_finalizacion', 'label' => 'Fecha de finalización', 'valor' => $fechaFin, 'tipo' => 'date', 'ayuda' => $ayudaFecha] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'x_fecha_finalizacion', 'label' => 'Fecha de finalización', 'valor' => $fechaFin, 'tipo' => 'date', 'dis' => true, 'ayuda' => $ayudaFecha])
             @include('horas-sociales::partials.campo', ['name' => 'observaciones', 'label' => 'Observaciones (opcional)', 'valor' => $f?->observaciones, 'tipo' => 'area', 'cls' => 'ancho', 'dis' => ! $editable])
         </div>
 
@@ -124,59 +125,6 @@
 
     @if ($editable)
         <script>
-            (function () {
-                var ultimo = @json($ultimo);
-                var meses = @json($meses);
-                var campo = document.getElementById('c-fecha_finalizacion');
-                var nota = document.getElementById('nota-limite');
-                var aviso = campo.parentNode.querySelector('small');
-                var ayuda = @json($ayudaFecha);
-
-                function largo(f) {
-                    var p = f.split('-');
-                    return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
-                }
-
-                // R9: fecha + 6 meses, sin desborde (31 de agosto -> 28 de febrero), igual que el servidor.
-                function limite(f) {
-                    var p = f.split('-'), anio = +p[0], mes = p[1] - 1 + meses, dia = +p[2];
-                    anio += Math.floor(mes / 12);
-                    mes = mes % 12;
-                    var ultimoDelMes = new Date(anio, mes + 1, 0).getDate();
-                    var d = new Date(anio, mes, Math.min(dia, ultimoDelMes));
-                    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-                }
-
-                // R8 en pantalla: el mismo mensaje que da el servidor al enviar.
-                function revisar() {
-                    var f = campo.value;
-                    var problema = '';
-                    if (f && ! ultimo) problema = @json(\Itca\HorasSociales\Http\Controllers\FinalizacionController::MENSAJE_SIN_REGISTROS);
-                    else if (f && f !== ultimo) problema = 'La fecha de finalización debe coincidir con tu último día registrado (' + largo(ultimo) + ').';
-
-                    campo.setCustomValidity(problema);
-                    campo.classList.toggle('con-error', !! problema);
-                    if (aviso) {
-                        aviso.classList.toggle('error', !! problema);
-                        aviso.style.color = problema ? '' : (f ? 'var(--ok)' : '');
-                        aviso.textContent = problema || (f ? 'Coincide con tu último día registrado.' : ayuda);
-                    }
-
-                    if (nota) {
-                        nota.hidden = ! f;
-                        if (f) {
-                            nota.querySelector('[data-fin]').textContent = largo(f);
-                            nota.querySelector('[data-limite]').textContent = largo(limite(f));
-                        }
-                    }
-                }
-
-                campo.addEventListener('input', revisar);
-                campo.addEventListener('change', revisar);
-                // Si el servidor ya marcó un error, se deja a la vista hasta que cambie la fecha.
-                if (campo.value && ! (aviso && aviso.classList.contains('error'))) revisar();
-            })();
-
             // Teléfonos: se borra al instante cualquier letra o símbolo.
             document.addEventListener('input', function (ev) {
                 if (ev.target.matches('[data-solo-numeros]')) {

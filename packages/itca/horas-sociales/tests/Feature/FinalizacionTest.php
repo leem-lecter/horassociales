@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Itca\HorasSociales\Actions\BorrarRegistro;
-use Itca\HorasSociales\Http\Controllers\FinalizacionController;
+use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Http\Requests\RegistroRequest;
 use Itca\HorasSociales\Models\Estudiante;
@@ -87,14 +87,12 @@ class FinalizacionTest extends TestCase
         $this->assertSame('Santa Tecla', $this->estudiante->sede);
     }
 
-    public function test_r8_rechaza_una_fecha_distinta(): void
+    public function test_r8_la_fecha_la_pone_el_servidor_aunque_llegue_otra(): void
     {
         $this->registro(['fecha' => '2026-11-18']);
 
-        $this->enviar(['fecha_finalizacion' => '2026-11-17'])->assertSessionHasErrors([
-            'fecha_finalizacion' => 'La fecha de finalización debe coincidir con tu último día registrado (18 de noviembre de 2026).',
-        ]);
-        $this->assertDatabaseCount('sse_finalizaciones', 0);
+        $this->enviar(['fecha_finalizacion' => '2026-11-17'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-18', Finalizacion::sole()->fecha_finalizacion->format('Y-m-d'));
     }
 
     public function test_r8_no_cuenta_los_registros_rechazados(): void
@@ -102,16 +100,13 @@ class FinalizacionTest extends TestCase
         $this->registro(['fecha' => '2026-11-10']);
         $this->registro(['fecha' => '2026-11-18', 'estado' => Registro::RECHAZADO]);
 
-        $this->enviar(['fecha_finalizacion' => '2026-11-18'])
-            ->assertSessionHasErrors(['fecha_finalizacion' => FinalizacionController::mensajeR8('2026-11-10')]);
-
-        $this->enviar(['fecha_finalizacion' => '2026-11-10'])->assertSessionHasNoErrors();
-        $this->assertSame(Finalizacion::ENVIADO, Finalizacion::sole()->estado);
+        $this->enviar()->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-10', Finalizacion::sole()->fecha_finalizacion->format('Y-m-d'));
     }
 
     public function test_r8_sin_registros_no_se_puede_enviar(): void
     {
-        $this->enviar()->assertSessionHasErrors(['fecha_finalizacion' => FinalizacionController::MENSAJE_SIN_REGISTROS]);
+        $this->enviar()->assertSessionHasErrors(['proyecto' => GuardarHojaFinalizacion::SIN_REGISTROS]);
         $this->assertDatabaseCount('sse_finalizaciones', 0);
     }
 
@@ -213,7 +208,7 @@ class FinalizacionTest extends TestCase
         $this->actingAs($this->usuario)->get(route('sse.finalizacion'))
             ->assertOk()
             ->assertSee('value="2026-11-18"', false)
-            ->assertSee('Tu último registro es del 18 de noviembre de 2026.')
+            ->assertSee('Es tu último día con horas en este proyecto. Se fija al enviar la hoja.')
             ->assertSee('18 de mayo de 2027')
             ->assertSee('value="22345678"', false)                    // teléfono del proyecto
             ->assertSee('value="supervisora@ejemplo.test"', false)    // correo del proyecto
@@ -371,7 +366,6 @@ class FinalizacionTest extends TestCase
                 'institucion_direccion' => 'Calle principal, Santa Tecla',
                 'institucion_telefono' => '2234 5678',
                 'institucion_correo' => 'contacto@ejemplo.test',
-                'fecha_finalizacion' => '2026-11-18',
                 'observaciones' => '',
             ]);
     }
