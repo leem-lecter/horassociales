@@ -12,7 +12,6 @@ use Itca\HorasSociales\Database\Seeders\DatosDePruebaSeeder;
 use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Actions\GuardarProyecto;
 use Itca\HorasSociales\Actions\GuardarRegistro;
-use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
@@ -86,7 +85,7 @@ class ProteccionesEntregaTest extends TestCase
         $this->alEmpezarAGuardar(fn () => Proyecto::query()->update(['estado' => Proyecto::BORRADOR]));
 
         $this->post(route('sse.finalizacion.guardar'), ['accion' => 'borrador', 'observaciones' => 'Cambio tardío'])
-            ->assertSessionHasErrors(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
+            ->assertSessionHasErrors(['proyecto' => GuardarHojaFinalizacion::SIN_PROYECTO_APROBADO]);
 
         $this->assertNull(Finalizacion::sole()->observaciones);
     }

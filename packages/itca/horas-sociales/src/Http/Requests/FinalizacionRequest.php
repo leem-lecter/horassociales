@@ -1,31 +1,23 @@
 <?php
 
+/*
+ Validación de la hoja de finalización FBSSE 003
+ Los dos botones mandan el mismo formulario y borrador solo revisa formatos mientras
+ enviar además pide todos los datos
+ Las reglas R1 y R8 las revisa la acción que guarda
+*/
+
 namespace Itca\HorasSociales\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Proyecto;
 use Itca\HorasSociales\Support\ProyectoElegido;
 
-/**
- * Validación de la hoja de finalización (FBSSE-003).
- *
- * Dos botones mandan el mismo formulario, igual que en "Proyecto de trabajo":
- *   accion=borrador -> solo revisa formatos; se puede guardar a medias.
- *   accion=enviar   -> además pide todos los datos.
- *
- * R1 (proyecto aprobado) se revisa antes que todo, en prepareForValidation().
- * R8 (fecha igual al último día registrado) se revisa en el controlador, dentro de la
- * transacción que guarda, para que un registro nuevo no la cambie a medio envío.
- */
 class FinalizacionRequest extends FormRequest
 {
-    public const MENSAJE_R1 = 'Todavía no puedes llenar la hoja de finalización: primero el coordinador debe aprobar tu proyecto de trabajo.';
-
-    /** Campos que solo aceptan las 8 cifras de un teléfono. */
     private const TELEFONOS = ['telefono', 'institucion_telefono'];
 
     private ?Estudiante $estudiante = null;
@@ -42,7 +34,6 @@ class FinalizacionRequest extends FormRequest
         return $this->input('accion') === 'enviar';
     }
 
-    /** Perfil del estudiante que envía (null si es el profesor). */
     public function estudiante(): ?Estudiante
     {
         if (! $this->estudiante && ! Gate::allows('sse-revisar')) {
@@ -62,12 +53,7 @@ class FinalizacionRequest extends FormRequest
     {
         abort_unless($this->estudiante(), 403);
 
-        // R1: solo se finaliza un proyecto aprobado.
-        if (! $this->proyecto()?->permiteRegistrarHoras()) {
-            throw ValidationException::withMessages(['proyecto' => self::MENSAJE_R1]);
-        }
-
-        // Teléfonos: se aceptan con guion o espacios ("2234-5678") y se guardan solo con cifras.
+        /* Los teléfonos se aceptan con guion o espacios y se guardan solo con cifras */
         $limpios = [];
         foreach (self::TELEFONOS as $campo) {
             if (is_string($this->input($campo))) {
@@ -85,23 +71,21 @@ class FinalizacionRequest extends FormRequest
 
     public function rules(): array
     {
-        $req = $this->enviando() ? 'required' : 'nullable';
+        $obligatorio = $this->enviando() ? 'required' : 'nullable';
 
         return [
             'accion' => ['required', Rule::in(['borrador', 'enviar'])],
 
-            // Datos del estudiante (se guardan en sse_estudiantes, como en el proyecto)
-            'sede' => [$req, Rule::in(Estudiante::SEDES)],
-            'jornada' => [$req, Rule::in(Estudiante::JORNADAS)],
-            'modalidad' => [$req, Rule::in(Estudiante::MODALIDADES)],
-            'anio_estudios' => [$req, Rule::in(Estudiante::ANIOS_ESTUDIO)],
-            'telefono' => [$req, 'digits:8'],
-            'correo' => [$req, 'email', 'max:255'],
+            'sede' => [$obligatorio, Rule::in(Estudiante::SEDES)],
+            'jornada' => [$obligatorio, Rule::in(Estudiante::JORNADAS)],
+            'modalidad' => [$obligatorio, Rule::in(Estudiante::MODALIDADES)],
+            'anio_estudios' => [$obligatorio, Rule::in(Estudiante::ANIOS_ESTUDIO)],
+            'telefono' => [$obligatorio, 'digits:8'],
+            'correo' => [$obligatorio, 'email', 'max:255'],
 
-            // Datos de la institución (se guardan en sse_finalizaciones)
-            'institucion_direccion' => [$req, 'string', 'max:255'],
-            'institucion_telefono' => [$req, 'digits:8'],
-            'institucion_correo' => [$req, 'email', 'max:255'],
+            'institucion_direccion' => [$obligatorio, 'string', 'max:255'],
+            'institucion_telefono' => [$obligatorio, 'digits:8'],
+            'institucion_correo' => [$obligatorio, 'email', 'max:255'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -118,13 +102,11 @@ class FinalizacionRequest extends FormRequest
         ];
     }
 
-    /** Columnas de sse_estudiantes que se actualizan desde esta hoja. */
     public function datosEstudiante(): array
     {
         return $this->safe()->only(['sede', 'jornada', 'modalidad', 'anio_estudios', 'telefono', 'correo']);
     }
 
-    /** Columnas de sse_finalizaciones. */
     public function datosFinalizacion(): array
     {
         return $this->safe()->only([

@@ -11,20 +11,21 @@ namespace Itca\HorasSociales\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\Proyecto;
 
 class GuardarHojaFinalizacion
 {
+    public const SIN_PROYECTO_APROBADO = 'Todavía no puedes llenar la hoja de finalización: primero el coordinador debe aprobar tu proyecto de trabajo.';
+
     public const SIN_REGISTROS = 'Todavía no tienes horas registradas en este proyecto, así que no hay nada que finalizar.';
 
     public const YA_ENVIADA = 'Ya enviaste tu hoja de finalización y no se puede cambiar. Si hay que corregirla, el coordinador debe devolvértela.';
 
     public function __invoke(
         Estudiante $estudiante,
-        Proyecto $proyecto,
+        ?Proyecto $proyecto,
         array $datosEstudiante,
         array $datosHoja,
         bool $enviar,
@@ -32,9 +33,9 @@ class GuardarHojaFinalizacion
         DB::transaction(function () use ($estudiante, $proyecto, $datosEstudiante, $datosHoja, $enviar) {
             $estudiante->bloquear();
 
-            /* La regla R1 otra vez ya con el bloqueo porque el proyecto pudo cambiar en este instante */
-            if (! $proyecto->refresh()->permiteRegistrarHoras()) {
-                throw ValidationException::withMessages(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
+            /* R1 solo se finaliza un proyecto aprobado y se revisa con el bloqueo porque pudo cambiar */
+            if (! $proyecto?->refresh()->permiteRegistrarHoras()) {
+                throw ValidationException::withMessages(['proyecto' => self::SIN_PROYECTO_APROBADO]);
             }
 
             $hoja = $proyecto->finalizacion()->first()
