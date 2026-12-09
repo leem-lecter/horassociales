@@ -1,5 +1,11 @@
 <?php
 
+/*
+ Validación del proyecto de trabajo FBSSE 001
+ Los dos botones mandan el mismo formulario y borrador solo revisa formatos mientras
+ enviar además pide todos los datos
+*/
+
 namespace Itca\HorasSociales\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -8,16 +14,8 @@ use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\ProyectoHorario;
 use Itca\HorasSociales\Rules\DiaHabil;
 
-/**
- * Validación del proyecto de trabajo (FBSSE-001).
- *
- * Dos botones mandan el mismo formulario:
- *   accion=borrador -> solo revisa formatos; se puede guardar a medias.
- *   accion=enviar   -> además pide todos los datos del formulario.
- */
 class ProyectoRequest extends FormRequest
 {
-    /** Campos que solo aceptan las 8 cifras de un teléfono. */
     private const TELEFONOS = ['telefono', 'emergencia_telefono', 'institucion_telefono', 'supervisor_telefono'];
 
     public function authorize(): bool
@@ -30,7 +28,6 @@ class ProyectoRequest extends FormRequest
         return $this->input('accion') === 'enviar';
     }
 
-    /** Quita las filas de objetivos que quedaron vacías y las renumera. */
     protected function prepareForValidation(): void
     {
         $objetivos = collect($this->input('objetivos', []))
@@ -38,7 +35,7 @@ class ProyectoRequest extends FormRequest
             ->values()
             ->all();
 
-        // Teléfonos: se aceptan escritos con guion o espacios ("7000-0001") y se guardan solo con cifras.
+        /* Los teléfonos se aceptan con guion o espacios y se guardan solo con cifras */
         $telefonos = [];
         foreach (self::TELEFONOS as $campo) {
             if (is_string($this->input($campo))) {
@@ -51,7 +48,7 @@ class ProyectoRequest extends FormRequest
 
     public function rules(): array
     {
-        // Al guardar borrador todo es opcional menos el nombre; al enviar, todo es obligatorio.
+        /* Al guardar borrador todo es opcional menos el nombre y al enviar todo es obligatorio */
         $req = $this->enviando() ? 'required' : 'nullable';
         $texto = fn (int $max) => [$req, 'string', "max:{$max}"];
 
@@ -59,7 +56,7 @@ class ProyectoRequest extends FormRequest
             'accion' => ['required', Rule::in(['borrador', 'enviar'])],
             'proyecto_id' => ['nullable', 'integer'],
 
-            // Sección 1: datos generales (se guardan en sse_estudiantes)
+            /* Sección 1 datos generales que se guardan en sse_estudiantes */
             'nombre' => ['required', 'string', 'max:255'],
             'anio_academico' => [$req, 'digits:4'],
             'escuela' => $texto(255),
@@ -75,7 +72,7 @@ class ProyectoRequest extends FormRequest
             'emergencia_telefono' => [$req, 'digits:8'],
             'coordinador' => $texto(255),
 
-            // Sección 2: institución
+            /* Sección 2 institución */
             'institucion' => $texto(255),
             'institucion_telefono' => [$req, 'digits:8'],
             'actividades_principales' => $texto(2000),
@@ -83,15 +80,15 @@ class ProyectoRequest extends FormRequest
             'supervisor_correo' => [$req, 'email', 'max:255'],
             'supervisor_telefono' => [$req, 'digits:8'],
             'tiempo_estimado' => $texto(60),
-            'fecha_inicio' => ['bail', $req, 'date', new DiaHabil],   // R5
+            'fecha_inicio' => ['bail', $req, 'date', new DiaHabil],
 
-            // Sección 3: objetivos. Una fila empezada debe quedar completa para enviar.
+            /* Sección 3 objetivos y una fila empezada debe quedar completa para enviar */
             'objetivos' => [$this->enviando() ? 'required' : 'nullable', 'array', 'max:10'],
             'objetivos.*.actividad' => $texto(255),
             'objetivos.*.objetivo' => $texto(255),
-            'objetivos.*.duracion_horas' => [$req, 'integer', 'between:1,2000'],   // en horas
+            'objetivos.*.duracion_horas' => [$req, 'integer', 'between:1,2000'],
 
-            // Sección 4: horario, lugar y declaración
+            /* Sección 4 horario lugar y declaración */
             'horario' => ['nullable', 'array'],
             'horario.*.*' => ['nullable', 'array'],
             'horario.*.*.inicio' => ['nullable', 'date_format:H:i', 'required_with:horario.*.*.fin'],
@@ -127,7 +124,6 @@ class ProyectoRequest extends FormRequest
         ];
     }
 
-    /** Columnas de sse_estudiantes que llena la sección 1. */
     public function datosEstudiante(): array
     {
         return $this->safe()->only([
@@ -136,7 +132,6 @@ class ProyectoRequest extends FormRequest
         ]);
     }
 
-    /** Columnas de sse_proyectos que llenan las secciones 2 y 4. */
     public function datosProyecto(): array
     {
         return $this->safe()->only([
@@ -145,7 +140,6 @@ class ProyectoRequest extends FormRequest
         ]) + ['declaracion_aceptada' => $this->boolean('declaracion_aceptada')];
     }
 
-    /** Filas para sse_proyecto_objetivos, en orden. */
     public function objetivos(): array
     {
         return collect($this->validated('objetivos') ?? [])
@@ -158,7 +152,6 @@ class ProyectoRequest extends FormRequest
             ->all();
     }
 
-    /** Filas para sse_proyecto_horarios: solo las celdas con algo escrito. */
     public function horarios(): array
     {
         $horario = $this->validated('horario') ?? [];

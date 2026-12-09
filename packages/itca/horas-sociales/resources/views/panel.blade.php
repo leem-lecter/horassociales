@@ -4,12 +4,10 @@
 
 @section('sse-contenido')
     @php
-        $estados = [
-            'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
-            'borrador' => ['', 'Borrador'], 'enviado' => ['aviso', 'Enviado, en revisión'],
-        ];
-        $estadosHoja = ['borrador' => 'Borrador', 'enviado' => 'Enviada, en revisión', 'aprobado' => 'Aprobada', 'rechazado' => 'Devuelta'];
-        $fecha = fn ($f) => $f ? $f->locale('es')->isoFormat('D MMM YYYY') : '—';
+        /*
+         Pantalla Mi avance con las cifras de horas y los proyectos del estudiante
+         Todo llega calculado desde el controlador
+        */
     @endphp
 
     <div>
@@ -41,17 +39,17 @@
         @endif
     </section>
 
-    @if ($resumen->meta && ! $resumen->faltan && ! $resumen->faltaAmbiental())
+    @if ($mostrarCompletaste)
         <p class="nota ok"><b>Completaste tus {{ $resumen->meta }} horas de servicio social.</b> Revisa que cada proyecto tenga su hoja de finalización aprobada.</p>
     @endif
-    @if (! $proyectos->contains('estado', 'aprobado'))
+    @if ($sinProyectoAprobado)
         <p class="nota aviso"><b>Todavía no tienes un proyecto aprobado.</b> No puedes registrar horas hasta que el coordinador apruebe uno.</p>
     @endif
     @if ($noAprobados)
-        <p class="nota mal"><b>{{ $noAprobados }} {{ $noAprobados > 1 ? 'registros no aprobados' : 'registro no aprobado' }}.</b> Revisa el comentario del coordinador en tu registro diario.</p>
+        <p class="nota mal"><b>{{ $noAprobados }} {{ $textoNoAprobados }}.</b> Revisa el comentario del coordinador en tu registro diario.</p>
     @endif
-    @if ($resumen->faltaAmbiental())
-        <p class="nota">Te faltan <b>{{ $resumen->faltaAmbiental() }} horas de medio ambiente</b> para llegar al {{ config('horas-sociales.porcentaje_ambiental') }} %. Recuerda guardar fotos como evidencia.</p>
+    @if ($faltaAmbiental)
+        <p class="nota">Te faltan <b>{{ $faltaAmbiental }} horas de medio ambiente</b> para llegar al {{ $porcentajeAmbiental }} %. Recuerda guardar fotos como evidencia.</p>
     @endif
 
     <section class="hoja">
@@ -60,7 +58,7 @@
                 <a class="boton suave chico" href="{{ route('sse.proyecto', ['nuevo' => 1]) }}">Nuevo proyecto</a>
             @endif
         </header>
-        @if ($proyectos->isEmpty())
+        @if ($filasProyectos->isEmpty())
             <p class="gris">Todavía no has llenado tu proyecto de trabajo.</p>
         @else
             <p class="gris sep-abajo">Puedes tener varios proyectos. Cada uno cierra con su propia hoja de finalización y las horas de todos suman para tu meta.</p>
@@ -68,15 +66,15 @@
                 <table>
                     <thead><tr><th>Institución</th><th>Proyecto</th><th class="num">Horas aprobadas</th><th class="num">En revisión</th><th>Hoja de finalización</th></tr></thead>
                     <tbody>
-                    @foreach ($proyectos as $p)
+                    @foreach ($filasProyectos as $p)
                         <tr>
-                            <td><a href="{{ route('sse.proyecto', ['proyecto' => $p->id]) }}">{{ $p->institucion ?: 'Sin institución' }}</a></td>
-                            <td><span class="pastilla {{ $estados[$p->estado][0] }}">{{ $estados[$p->estado][1] }}</span></td>
-                            <td class="num">{{ (int) $p->horas_aprobadas }}</td>
-                            <td class="num">{{ (int) $p->horas_en_revision }}</td>
+                            <td><a href="{{ route('sse.proyecto', ['proyecto' => $p['id']]) }}">{{ $p['institucion'] }}</a></td>
+                            <td><span class="pastilla {{ $p['claseEstado'] }}">{{ $p['textoEstado'] }}</span></td>
+                            <td class="num">{{ $p['horasAprobadas'] }}</td>
+                            <td class="num">{{ $p['horasEnRevision'] }}</td>
                             <td>
-                                @if ($p->finalizacion)
-                                    <a href="{{ route('sse.finalizacion', ['proyecto' => $p->id]) }}">{{ $estadosHoja[$p->finalizacion->estado] }}</a>
+                                @if ($p['textoHoja'])
+                                    <a href="{{ route('sse.finalizacion', ['proyecto' => $p['id']]) }}">{{ $p['textoHoja'] }}</a>
                                 @else
                                     <span class="gris">Sin llenar</span>
                                 @endif
@@ -93,18 +91,19 @@
         <header><h2>Últimos registros</h2></header>
         <div class="desliza">
             <table>
-                <thead><tr><th>Fecha</th><th>Actividad</th><th>Tipo</th><th class="num">Horas</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Fecha</th><th>Actividad</th><th>Institución</th><th>Tipo</th><th class="num">Horas</th><th>Estado</th></tr></thead>
                 <tbody>
-                @forelse ($ultimos as $r)
+                @forelse ($filasRegistros as $r)
                     <tr>
-                        <td class="sin-corte">{{ $fecha($r->fecha) }}</td>
-                        <td>{{ $r->actividad }}</td>
-                        <td>{{ $r->tipo === 'ambiental' ? 'Medio ambiente' : 'General' }}</td>
-                        <td class="num">{{ $r->horas }}</td>
-                        <td><span class="pastilla {{ $estados[$r->estado][0] }}">{{ $estados[$r->estado][1] }}</span></td>
+                        <td class="sin-corte">{{ $r['fecha'] }}</td>
+                        <td>{{ $r['actividad'] }}</td>
+                        <td>{{ $r['institucion'] }}</td>
+                        <td>{{ $r['tipo'] }}</td>
+                        <td class="num">{{ $r['horas'] }}</td>
+                        <td><span class="pastilla {{ $r['claseEstado'] }}">{{ $r['textoEstado'] }}</span></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="gris">Todavía no hay registros.</td></tr>
+                    <tr><td colspan="6" class="gris">Todavía no hay registros.</td></tr>
                 @endforelse
                 </tbody>
             </table>
