@@ -4,36 +4,18 @@
 
 @section('sse-contenido')
     @php
-        $estados = [
-            'aprobado' => ['ok', 'Aprobado'], 'rechazado' => ['mal', 'No aprobado'],
-            'borrador' => ['', 'Borrador'], 'enviado' => ['aviso', 'Enviado, en revisión'],
-        ];
-        $estado = $proyecto->estado ?? 'borrador';
+        /*
+         Proyecto de trabajo del formulario FBSSE 001
+         Solo se edita en borrador o no aprobado y todo llega calculado desde el controlador
+        */
         $e = $estudiante;
         $p = $proyecto;
-        // Opciones comunes de cada campo: deshabilitado si no es editable (R10) y obligatorio al enviar.
-        $o = ['dis' => ! $editable, 'req' => true];
-        $lista = fn (array $valores) => array_combine($valores, $valores);
-        $tiposCarrera = [
-            \Itca\HorasSociales\Models\Estudiante::TECNICO => 'Técnico (2 años) · '.config('horas-sociales.metas.tecnico').' horas',
-            \Itca\HorasSociales\Models\Estudiante::INGENIERIA => 'Ingeniería o carrera de 5 años · '.config('horas-sociales.metas.ingenieria').' horas',
-        ];
-
-        // Filas de objetivos: lo que se acaba de enviar (si hubo error) o lo guardado. Al editar, al menos 2 filas.
-        $filas = old('objetivos', $p ? $p->objetivos->map->only(['actividad', 'objetivo', 'duracion_horas'])->all() : []);
-        if ($editable) {
-            while (count($filas) < 2) {
-                $filas[] = [];
-            }
-        }
-        if (! $filas) {
-            $filas = [[]];
-        }
+        $o = $opcionesCampo;
     @endphp
 
     <div>
         <div class="cabecera"><h1>Proyecto de trabajo</h1>
-            <span class="pastilla {{ $estados[$estado][0] }}">{{ $estados[$estado][1] }}</span></div>
+            <span class="pastilla {{ $claseEstado }}">{{ $textoEstado }}</span></div>
         <p class="bajada">Es lo primero que se llena. El coordinador debe aprobarlo antes de que empieces tu servicio social.</p>
     </div>
 
@@ -75,12 +57,12 @@
             @include('horas-sociales::partials.campo', ['name' => 'carnet', 'label' => 'N.º de carnet', 'valor' => $e->carnet, 'dis' => true])
             @include('horas-sociales::partials.campo', ['name' => 'anio_academico', 'label' => 'Año académico', 'valor' => $e->anio_academico, 'numerico' => 4, 'ayuda' => 'Por ejemplo: 2026'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'escuela', 'label' => 'Escuela', 'valor' => $e->escuela] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'sede', 'label' => 'Sede de ITCA', 'valor' => $e->sede, 'opciones' => $lista(\Itca\HorasSociales\Models\Estudiante::SEDES)] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'sede', 'label' => 'Sede de ITCA', 'valor' => $e->sede, 'opciones' => $sedes] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'carrera', 'label' => 'Carrera', 'valor' => $e->carrera, 'cls' => 'ancho'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'tipo_carrera', 'label' => 'Tipo de carrera', 'valor' => $e->tipo_carrera, 'opciones' => $tiposCarrera, 'ayuda' => 'Define cuántas horas de servicio social te pide tu carrera.'] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'anio_estudios', 'label' => 'Año de estudios', 'valor' => $e->anio_estudios, 'opciones' => $lista(\Itca\HorasSociales\Models\Estudiante::ANIOS_ESTUDIO)] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'jornada', 'label' => 'Jornada', 'valor' => $e->jornada, 'opciones' => $lista(\Itca\HorasSociales\Models\Estudiante::JORNADAS)] + $o)
-            @include('horas-sociales::partials.campo', ['name' => 'modalidad', 'label' => 'Modalidad', 'valor' => $e->modalidad, 'opciones' => $lista(\Itca\HorasSociales\Models\Estudiante::MODALIDADES)] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'anio_estudios', 'label' => 'Año de estudios', 'valor' => $e->anio_estudios, 'opciones' => $aniosEstudio] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'jornada', 'label' => 'Jornada', 'valor' => $e->jornada, 'opciones' => $jornadas] + $o)
+            @include('horas-sociales::partials.campo', ['name' => 'modalidad', 'label' => 'Modalidad', 'valor' => $e->modalidad, 'opciones' => $modalidades] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'correo', 'label' => 'Correo electrónico', 'valor' => $e->correo, 'tipo' => 'email'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'telefono', 'label' => 'Teléfono de contacto', 'valor' => $e->telefono, 'numerico' => 8, 'ayuda' => '8 dígitos, sin guion'] + $o)
             @include('horas-sociales::partials.campo', ['name' => 'emergencia_nombre', 'label' => 'En caso de emergencia contactar a', 'valor' => $e->emergencia_nombre] + $o)
@@ -101,8 +83,7 @@
             <div class="pila junta">
                 @include('horas-sociales::partials.campo', ['name' => 'fecha_inicio', 'label' => 'Fecha de inicio del servicio social', 'valor' => $p?->fecha_inicio, 'tipo' => 'date', 'ayuda' => 'No puede ser asueto ni vacaciones.'] + $o)
                 @if ($editable)
-                    @php $anioHoy = (int) substr(\Itca\HorasSociales\Support\Fechas::hoy(), 0, 4); @endphp
-                    @include('horas-sociales::partials.dias-no-habiles', ['periodos' => $periodos, 'anios' => [$anioHoy, $anioHoy + 1]])
+                    @include('horas-sociales::partials.dias-no-habiles', ['periodos' => $periodos, 'anios' => $aniosNoHabiles])
                 @endif
             </div>
         </div>
@@ -114,15 +95,14 @@
             <table>
                 <thead><tr><th>N.º</th><th>Actividad principal</th><th>Objetivo</th><th>Duración (horas)</th></tr></thead>
                 <tbody id="filas-objetivos">
-                @foreach ($filas as $i => $fila)
+                @foreach ($objetivos as $i => $fila)
                     <tr>
                         <td class="num">{{ $i + 1 }}</td>
                         @foreach (['actividad' => [200, 'Actividad'], 'objetivo' => [200, 'Objetivo'], 'duracion_horas' => [90, 'Duración en horas']] as $col => [$ancho, $nombreCol])
                             <td>
                                 @if ($col === 'duracion_horas')
-                                    {{-- Solo números: "160 horas" guardado antes se muestra como 160 --}}
                                     <input name="objetivos[{{ $i }}][{{ $col }}]" aria-label="{{ $nombreCol }} {{ $i + 1 }}"
-                                           value="{{ preg_replace('/\D/', '', (string) ($fila[$col] ?? '')) }}" style="min-width:{{ $ancho }}px"
+                                           value="{{ $fila[$col] ?? '' }}" style="min-width:{{ $ancho }}px"
                                            type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" data-solo-numeros placeholder="Ej.: 160"
                                            @disabled(! $editable) @class(['con-error' => $errors->has("objetivos.$i.$col")])>
                                 @else
@@ -187,14 +167,14 @@
     </section>
 
     <section class="hoja"><header><h2>5. Resolución del coordinador</h2>
-            <span class="pastilla {{ $estados[$estado][0] }}">{{ $estados[$estado][1] }}</span></header>
+            <span class="pastilla {{ $claseEstado }}">{{ $textoEstado }}</span></header>
         <p class="gris">La marca el coordinador desde su aplicación. La firma y el sello se siguen poniendo a mano en la hoja impresa.</p>
         @if ($p?->comentario_coordinador && $estado !== 'rechazado')
             <p class="sep-arriba"><b>Comentario:</b> {{ $p->comentario_coordinador }}</p>
         @endif
         <div class="fila sep-arriba">
             @if ($editable)
-                {{-- formnovalidate: el borrador se puede guardar a medias --}}
+                @php /* formnovalidate deja guardar el borrador a medias */ @endphp
                 <button type="submit" name="accion" value="borrador" class="boton suave" formnovalidate>Guardar borrador</button>
                 <button type="submit" name="accion" value="enviar" class="boton">Enviar al coordinador</button>
             @endif
@@ -210,22 +190,21 @@
     @if ($editable)
         @include('horas-sociales::partials.aviso-fecha')
         <script>
-            // Fecha de inicio: avisa al momento si cae en asueto o vacaciones (R5),
-            // con el mismo mensaje que da el servidor al enviar.
+            /* Avisa al momento si la fecha de inicio cae en asueto o vacaciones con el mismo mensaje del servidor */
             sseAvisoFecha({
                 campo: document.getElementById('c-fecha_inicio'),
                 periodos: @json($periodos),
                 ayuda: 'No puede ser asueto ni vacaciones.',
             });
 
-            // Campos de solo números (teléfonos, año, duración): se borra al instante cualquier letra o símbolo.
+            /* En los campos de solo números se borra al instante cualquier letra o símbolo */
             document.addEventListener('input', function (ev) {
                 if (ev.target.matches('[data-solo-numeros]')) {
                     ev.target.value = ev.target.value.replace(/\D/g, '');
                 }
             });
 
-            // "Agregar otra actividad": copia una fila vacía con el siguiente número.
+            /* Agregar otra actividad copia una fila vacía con el siguiente número */
             document.getElementById('mas-objetivo').addEventListener('click', function () {
                 var cuerpo = document.getElementById('filas-objetivos');
                 var i = cuerpo.rows.length;

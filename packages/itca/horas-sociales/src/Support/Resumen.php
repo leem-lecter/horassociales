@@ -1,11 +1,15 @@
 <?php
 
+/*
+ Cifras de Mi avance con horas aprobadas en revisión faltantes y de medio ambiente
+ Las horas en revisión no cuentan para lo que falta porque el profesor aún no las aprueba
+*/
+
 namespace Itca\HorasSociales\Support;
 
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Registro;
 
-/** Cifras del panel: horas aprobadas, en revisión, faltantes y de medio ambiente. */
 class Resumen
 {
     public function __construct(
@@ -44,7 +48,6 @@ class Resumen
         );
     }
 
-    /** Porcentaje del ancho de la barra de avance (0 a 100). */
     public function porcentaje(int $horas): float
     {
         return $this->meta ? min(100, round(100 * $horas / $this->meta, 2)) : 0;
@@ -52,6 +55,6 @@ class Resumen
 
     public function faltaAmbiental(): int
     {
-        return $this->metaAmbiental ? max(0, $this->metaAmbiental - $this->ambientalAprobadas - $this->ambientalPendientes) : 0;
+        return $this->metaAmbiental ? max(0, $this->metaAmbiental - $this->ambientalAprobadas) : 0;
     }
 }
