@@ -9,7 +9,6 @@ use Illuminate\Validation\ValidationException;
 use Itca\HorasSociales\Actions\BorrarRegistro;
 use Itca\HorasSociales\Actions\GuardarHojaFinalizacion;
 use Itca\HorasSociales\Actions\GuardarRegistro;
-use Itca\HorasSociales\Http\Requests\FinalizacionRequest;
 use Itca\HorasSociales\Models\Estudiante;
 use Itca\HorasSociales\Models\Finalizacion;
 use Itca\HorasSociales\Models\PeriodoNoHabil;
@@ -165,7 +164,7 @@ class FinalizacionTest extends TestCase
         $this->registro();
         $this->proyecto->forceFill(['estado' => Proyecto::ENVIADO])->save();
 
-        $this->enviar()->assertSessionHasErrors(['proyecto' => FinalizacionRequest::MENSAJE_R1]);
+        $this->enviar()->assertSessionHasErrors(['proyecto' => GuardarHojaFinalizacion::SIN_PROYECTO_APROBADO]);
         $this->assertDatabaseCount('sse_finalizaciones', 0);
 
         $this->actingAs($this->usuario)->get(route('sse.finalizacion'))
